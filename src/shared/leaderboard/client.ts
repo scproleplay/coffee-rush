@@ -116,6 +116,11 @@ export const RANK_RULES: Record<LeaderboardGameId, RankRule> = {
   // RAF Flight Deck — both rank on points.
   'bearing-lock': { column: 'score', direction: 'desc' },
   'sortie-fuel': { column: 'score', direction: 'desc' },
+  // Coming-soon library cards share the points shape so the leaderboard shell
+  // can render a tab for them without a special case.
+  'horizon-multitask': { column: 'score', direction: 'desc' },
+  'memory-radar': { column: 'score', direction: 'desc' },
+  'intercept-math': { column: 'score', direction: 'desc' },
 };
 
 /** How many rows to pull so dedupe can still fill a top-100 board. */

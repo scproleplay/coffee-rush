@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="RAF Flight Deck — pilot aptitude mini-games: Bearing Lock radar drills and Sortie Fuel & Speed flight computer challenges."
+      content="RAF Flight Deck — pilot readiness and CBAT aptitude trainer. Radar bearing drills and flight-computer maths, plus a shared squadron leaderboard."
     />
     <title>RAF Flight Deck 🛩️ · CodeCup Arcade</title>
     <link
@@ -22,14 +22,13 @@
             RAF Flight Deck
           </span>
           <a class="fd-btn fd-btn--ghost" href="/" aria-label="Back to CodeCup Arcade"
-            >← Coffee Arcade</a
+            >← Back to CodeCup Arcade</a
           >
         </div>
 
         <h1 class="fd-title">Flight Deck</h1>
-        <p class="fd-subtitle">Pilot aptitude drills · CBAT style</p>
+        <p class="fd-subtitle">Pilot Readiness · CBAT Aptitude Trainer</p>
 
-        <!-- Subtle radar-sweep header -->
         <div class="fd-sweep" role="img" aria-label="Radar sweep indicator">
           <div class="fd-sweep-arm" aria-hidden="true"></div>
           <span class="fd-sweep-label" aria-hidden="true">RDR · SWEEP ACTIVE</span>
@@ -39,117 +38,33 @@
         </div>
       </header>
 
-      <main class="fd-main">
-        <!-- ================================================== BEARING LOCK -->
-        <section class="fd-panel" id="bearing-lock" aria-labelledby="fdBlTitle">
-          <div class="fd-panel-head">
-            <h2 class="fd-panel-title" id="fdBlTitle">🧭 Bearing Lock</h2>
-            <span class="fd-panel-code">CBAT · BL-01</span>
-          </div>
-
-          <div class="fd-stats">
-            <div class="fd-stat">
-              <span class="fd-stat-label">Score</span>
-              <span class="fd-stat-value" id="fdBlScore">0</span>
-            </div>
-            <div class="fd-stat" id="fdBlStreakStat">
-              <span class="fd-stat-label">Streak</span>
-              <span class="fd-stat-value" id="fdBlStreak">0</span>
-            </div>
-            <div class="fd-stat">
-              <span class="fd-stat-label">Best</span>
-              <span class="fd-stat-value" id="fdBlBest">0</span>
-            </div>
-            <div class="fd-stat" id="fdBlRoundStat">
-              <span class="fd-stat-label">Round</span>
-              <span class="fd-stat-value" id="fdBlRound">1</span>
-            </div>
-          </div>
-
-          <div class="fd-radar-wrap">
-            <canvas
-              id="fdRadar"
-              class="fd-radar"
-              role="img"
-              aria-label="Radar scope showing a single target blip"
-            ></canvas>
-          </div>
-          <p class="fd-radar-caption" id="fdBlCaption">
-            Identify the bearing of the target blip
+      <main class="fd-hub">
+        <!-- ============================================ FEATURED DRILL -->
+        <section class="fd-featured" aria-labelledby="fdFeaturedTitle">
+          <p class="fd-featured-kicker">⭐ Featured drill</p>
+          <h2 class="fd-featured-title" id="fdFeaturedTitle">
+            Start your readiness check
+          </h2>
+          <p class="fd-featured-desc">
+            Two live aptitude drills. Call bearings off a sweeping radar, then
+            run the flight-computer maths on time, distance and fuel burn.
+            Both save a personal best and feed the squadron leaderboard.
           </p>
-
-          <div class="fd-countdown">
-            <span>Lock window</span>
-            <div
-              class="fd-countdown-bar"
-              role="progressbar"
-              aria-label="Time remaining to answer"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="100"
-              id="fdBlCountdownBar"
+          <div class="fd-featured-actions">
+            <a class="fd-btn" href="/flight-deck/bearing-lock/">🧭 Launch Bearing Lock</a>
+            <a class="fd-btn fd-btn--blue" href="/flight-deck/sortie-fuel/"
+              >🛩️ Launch Sortie Fuel &amp; Speed</a
             >
-              <div class="fd-countdown-fill" id="fdBlCountdownFill"></div>
-            </div>
-            <span id="fdBlCountdown">5.0</span>
-          </div>
-
-          <div class="fd-options" id="fdBlOptions" role="group" aria-label="Bearing choices"></div>
-          <p class="fd-status" id="fdBlStatus" role="status" aria-live="polite"></p>
-
-          <div class="fd-actions">
-            <button class="fd-btn" type="button" id="fdBlStart">Start Drill</button>
-            <button class="fd-btn fd-btn--ghost" type="button" id="fdBlReset">
-              Reset Best
-            </button>
           </div>
         </section>
 
-        <!-- ========================================= SORTIE FUEL & SPEED -->
-        <section class="fd-panel" id="sortie-fuel" aria-labelledby="fdSfTitle">
-          <div class="fd-panel-head">
-            <h2 class="fd-panel-title" id="fdSfTitle">🛩️ Sortie Fuel &amp; Speed</h2>
-            <span class="fd-panel-code">CBAT · FS-02</span>
-          </div>
+        <!-- ============================================== GAME LIBRARY -->
+        <p class="fd-hub-section-label">Drill library</p>
+        <ul class="fd-grid" id="fdGameGrid" role="list" aria-label="Flight Deck drills">
+          <!-- Cards injected by src/games/flight-deck/hub.ts -->
+        </ul>
 
-          <div class="fd-stats">
-            <div class="fd-stat">
-              <span class="fd-stat-label">Score</span>
-              <span class="fd-stat-value" id="fdSfScore">0</span>
-            </div>
-            <div class="fd-stat">
-              <span class="fd-stat-label">Correct</span>
-              <span class="fd-stat-value" id="fdSfCorrect">0</span>
-            </div>
-            <div class="fd-stat" id="fdSfTimeStat">
-              <span class="fd-stat-label">Time</span>
-              <span class="fd-stat-value" id="fdSfTime">1:00</span>
-            </div>
-            <div class="fd-stat">
-              <span class="fd-stat-label">Best</span>
-              <span class="fd-stat-value" id="fdSfBest">0</span>
-            </div>
-          </div>
-
-          <div class="fd-prompt">
-            <p class="fd-prompt-data" id="fdSfPromptData">Speed 480 kt · Distance 120 NM</p>
-            <p class="fd-prompt-ask" id="fdSfPromptAsk">Time in minutes?</p>
-          </div>
-
-          <div class="fd-options" id="fdSfOptions" role="group" aria-label="Answer choices"></div>
-          <p class="fd-status" id="fdSfStatus" role="status" aria-live="polite"></p>
-
-          <div class="fd-actions">
-            <button class="fd-btn fd-btn--blue" type="button" id="fdSfStart">
-              Start Sortie
-            </button>
-            <button class="fd-btn fd-btn--ghost" type="button" id="fdSfReset">
-              Reset Best
-            </button>
-          </div>
-        </section>
-
-        <!-- ==================================================== LEADERBOARD -->
+        <!-- ============================================== LEADERBOARD -->
         <section class="fd-panel" aria-labelledby="fdLbTitle">
           <div class="fd-panel-head">
             <h2 class="fd-panel-title" id="fdLbTitle">🌍 Squadron Leaderboard</h2>
@@ -157,20 +72,10 @@
           </div>
 
           <div class="fd-actions" style="justify-content: flex-start; margin-bottom: 12px">
-            <button
-              class="fd-btn fd-btn--ghost"
-              type="button"
-              id="fdLbTabBearing"
-              aria-pressed="true"
-            >
+            <button class="fd-btn fd-btn--ghost" type="button" id="fdLbTabBearing">
               Bearing Lock
             </button>
-            <button
-              class="fd-btn fd-btn--ghost"
-              type="button"
-              id="fdLbTabSortie"
-              aria-pressed="false"
-            >
+            <button class="fd-btn fd-btn--ghost" type="button" id="fdLbTabSortie">
               Sortie
             </button>
           </div>
@@ -195,13 +100,12 @@
           </div>
         </section>
 
-        <!-- ================================================= NEXT GAME POLL -->
+        <!-- ============================================== NEXT GAME POLL -->
         <section class="fd-panel" aria-labelledby="fdPollTitle">
           <div class="fd-panel-head">
             <h2 class="fd-panel-title" id="fdPollTitle">🗳️ Next Game Poll</h2>
             <span class="fd-panel-code">1 click · no sign-up</span>
           </div>
-
           <div class="fd-poll-options" id="fdPollOptions"></div>
           <p class="fd-poll-note" id="fdPollNote">
             One vote per browser. Click again to change your vote.
@@ -210,13 +114,13 @@
       </main>
 
       <footer class="fd-footer">
-        <a href="/">← Coffee Arcade</a>
+        <a href="/">← CodeCup Arcade</a>
         <a href="/leaderboard/">🌍 Leaderboard</a>
         <a href="/profile/">👤 Profile</a>
         <span>CodeCup Arcade · RAF Flight Deck</span>
       </footer>
     </div>
 
-    <script type="module" src="/src/games/flight-deck/main.ts"></script>
+    <script type="module" src="/src/games/flight-deck/hub.ts"></script>
   </body>
 </html>

@@ -12,7 +12,11 @@ export type GameId =
   | 'math-rush'
   | 'coffee-escape'
   | 'bearing-lock'
-  | 'sortie-fuel';
+  | 'sortie-fuel'
+  // Flight Deck library placeholders — shown as "Coming Soon" cards only.
+  | 'horizon-multitask'
+  | 'memory-radar'
+  | 'intercept-math';
 
 /**
  * Order in which a `GameDefinition` is shown in site-wide lists.
@@ -25,7 +29,10 @@ export interface GameDefinition {
   name: string;
   emoji: string;
   tagline: string;
-  /** Public path in the Vite multi-page app */
+  /**
+   * Where the card points. Active drills link to their own mission route;
+   * coming-soon cards have no route (the button is disabled).
+   */
   href: string;
   engine: GameEngine;
   /** true when the Vite/TS module is the live entry */
@@ -40,7 +47,14 @@ export interface GameDefinition {
    * to the cloud when the migration in supabase/ has been applied.
    */
   cloudRanked?: boolean;
+  /**
+   * 'active' drills have a playable route. 'coming-soon' cards are shown in
+   * the Flight Deck library as a vote signal but cannot be launched.
+   */
+  status?: GameStatus;
 }
+
+export type GameStatus = 'active' | 'coming-soon';
 
 export const GAMES: GameDefinition[] = [
   {
@@ -103,24 +117,64 @@ export const GAMES: GameDefinition[] = [
     name: 'Bearing Lock',
     emoji: '🧭',
     tagline: 'Read the radar. Call the bearing before the clock burns out.',
-    href: '/flight-deck/#bearing-lock',
+    href: '/flight-deck/bearing-lock/',
     engine: 'dom',
     platformReady: true,
     accent: '#10B981',
     squadron: 'flight-deck',
     cloudRanked: false,
+    status: 'active',
   },
   {
     id: 'sortie-fuel',
     name: 'Sortie Fuel & Speed',
     emoji: '🛩️',
     tagline: 'Figure out time, distance and fuel burn under pressure.',
-    href: '/flight-deck/#sortie-fuel',
+    href: '/flight-deck/sortie-fuel/',
     engine: 'dom',
     platformReady: true,
     accent: '#1D4ED8',
     squadron: 'flight-deck',
     cloudRanked: false,
+    status: 'active',
+  },
+  // Library-only placeholders. They mirror the Next Game Poll options so the
+  // grid reads as a roadmap; they have no route and no leaderboard id.
+  {
+    id: 'horizon-multitask',
+    name: 'Horizon Multitask',
+    emoji: '🌅',
+    tagline: 'Track attitude and altitude together without losing either.',
+    href: '',
+    engine: 'dom',
+    platformReady: false,
+    accent: '#10B981',
+    squadron: 'flight-deck',
+    status: 'coming-soon',
+  },
+  {
+    id: 'memory-radar',
+    name: 'Memory Radar',
+    emoji: '📡',
+    tagline: 'Hold a sweep of blips in your head, then call them back.',
+    href: '',
+    engine: 'dom',
+    platformReady: false,
+    accent: '#1D4ED8',
+    squadron: 'flight-deck',
+    status: 'coming-soon',
+  },
+  {
+    id: 'intercept-math',
+    name: 'Intercept Math',
+    emoji: '✈️',
+    tagline: 'Solve closing-speed vectors before the intercept window shuts.',
+    href: '',
+    engine: 'dom',
+    platformReady: false,
+    accent: '#DC2626',
+    squadron: 'flight-deck',
+    status: 'coming-soon',
   },
 ];
 

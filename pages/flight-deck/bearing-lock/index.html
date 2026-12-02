@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Bearing Lock — RAF Flight Deck radar aptitude drill. Identify the target bearing before the lock window closes."
+    />
+    <title>Bearing Lock 🧭 · RAF Flight Deck</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>"
+    />
+  </head>
+  <body>
+    <div class="fd-app">
+      <header class="fd-mission-head">
+        <div>
+          <h1 class="fd-mission-title">🧭 Bearing Lock</h1>
+          <p class="fd-mission-sub">CBAT · BL-01 · Radar bearing drill</p>
+        </div>
+        <a class="fd-btn fd-btn--ghost" href="/flight-deck/">← Back to Flight Deck</a>
+      </header>
+
+      <main class="fd-mission-main">
+        <section class="fd-panel" aria-labelledby="fdBlTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="fdBlTitle">Mission · Bearing Lock</h2>
+            <span class="fd-panel-code">Lock window 5.0s</span>
+          </div>
+
+          <div class="fd-stats">
+            <div class="fd-stat">
+              <span class="fd-stat-label">Score</span>
+              <span class="fd-stat-value" id="fdBlScore">0</span>
+            </div>
+            <div class="fd-stat" id="fdBlStreakStat">
+              <span class="fd-stat-label">Streak</span>
+              <span class="fd-stat-value" id="fdBlStreak">0</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Best</span>
+              <span class="fd-stat-value" id="fdBlBest">0</span>
+            </div>
+            <div class="fd-stat" id="fdBlRoundStat">
+              <span class="fd-stat-label">Round</span>
+              <span class="fd-stat-value" id="fdBlRound">1</span>
+            </div>
+          </div>
+
+          <div class="fd-radar-wrap">
+            <canvas
+              id="fdRadar"
+              class="fd-radar"
+              role="img"
+              aria-label="Radar scope showing a single target blip"
+            ></canvas>
+          </div>
+          <p class="fd-radar-caption" id="fdBlCaption">
+            Identify the bearing of the target blip
+          </p>
+
+          <div class="fd-countdown">
+            <span>Lock window</span>
+            <div
+              class="fd-countdown-bar"
+              role="progressbar"
+              aria-label="Time remaining to answer"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+              id="fdBlCountdownBar"
+            >
+              <div class="fd-countdown-fill" id="fdBlCountdownFill"></div>
+            </div>
+            <span id="fdBlCountdown">5.0</span>
+          </div>
+
+          <div class="fd-options" id="fdBlOptions" role="group" aria-label="Bearing choices"></div>
+          <p class="fd-status" id="fdBlStatus" role="status" aria-live="polite"></p>
+
+          <div class="fd-actions">
+            <button class="fd-btn" type="button" id="fdBlStart">Start Drill</button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="fdBlReset">
+              Reset Best
+            </button>
+          </div>
+        </section>
+
+        <section class="fd-panel" aria-labelledby="fdLbTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="fdLbTitle">🌍 Squadron Leaderboard</h2>
+            <span class="fd-panel-code">Bearing Lock</span>
+          </div>
+
+          <ol class="fd-lb-list" id="fdLbList" aria-live="polite" aria-busy="true">
+            <li class="lb-empty">Loading…</li>
+          </ol>
+
+          <div class="fd-lb-form">
+            <label class="fd-sr-only" for="fdLbNick">Nickname</label>
+            <input
+              class="fd-input"
+              id="fdLbNick"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Nickname (1–12)"
+            />
+            <button class="fd-btn" type="button" id="fdLbSubmit">Submit Score</button>
+            <span class="fd-lb-status" id="fdLbStatus" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="fd-footer">
+        <a href="/flight-deck/">← Flight Deck</a>
+        <a href="/">CodeCup Arcade</a>
+        <span>CodeCup Arcade · RAF Flight Deck</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/games/flight-deck/missions/bearingLock.ts"></script>
+  </body>
+</html>

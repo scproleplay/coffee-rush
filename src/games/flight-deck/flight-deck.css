@@ -744,3 +744,274 @@
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Hub page — dark HUD skin over the arcade card-grid layout.
+   Mirrors .game-grid / .game-card from shell.css so the Flight Deck library
+   reads the same as the Coffee Arcade home, just in cockpit colours.
+   ========================================================================== */
+
+.fd-hub {
+  width: min(1040px, 100%);
+  padding: 22px 16px 0;
+}
+
+.fd-hub-section-label {
+  margin: 0 0 12px;
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--fd-green);
+  font-weight: 700;
+}
+
+/* Featured drill banner */
+.fd-featured {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background:
+    radial-gradient(120% 160% at 12% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(28, 37, 65, 0.98), rgba(17, 28, 61, 0.98));
+  border-radius: var(--fd-radius);
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.fd-featured::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  box-shadow: inset 0 0 60px rgba(16, 185, 129, 0.12);
+  pointer-events: none;
+}
+
+.fd-featured-kicker {
+  margin: 0 0 6px;
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fd-green);
+  font-weight: 700;
+}
+
+.fd-featured-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.15rem, 3vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+
+.fd-featured-desc {
+  margin: 0 0 14px;
+  max-width: 58ch;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--fd-ink-dim);
+  letter-spacing: 0.03em;
+}
+
+.fd-featured-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------- library card grid */
+.fd-grid {
+  list-style: none;
+  margin: 0 0 26px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+
+.fd-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 16px 16px;
+  border-radius: var(--fd-radius);
+  background: linear-gradient(180deg, rgba(28, 37, 65, 0.97), rgba(17, 28, 61, 0.97));
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.4);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fd-card::before {
+  content: "";
+  position: absolute;
+  inset: auto -20% -40% -20%;
+  height: 55%;
+  background: radial-gradient(
+    circle at 50% 0%,
+    color-mix(in srgb, var(--card-accent, #10b981) 30%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.fd-card--active:hover {
+  transform: translateY(-3px);
+  border-color: var(--fd-green);
+  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4), 0 16px 34px rgba(0, 0, 0, 0.5);
+}
+
+.fd-card--coming {
+  border-color: rgba(143, 163, 200, 0.28);
+  opacity: 0.85;
+}
+
+.fd-card-emoji {
+  font-size: 2.3rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.25));
+}
+
+.fd-card-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.fd-card-desc {
+  margin: 0;
+  flex: 1;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  letter-spacing: 0.03em;
+  color: var(--fd-ink-dim);
+}
+
+.fd-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.fd-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(143, 163, 200, 0.35);
+  color: var(--fd-ink-dim);
+  background: rgba(11, 19, 43, 0.8);
+}
+
+.fd-pill--live {
+  color: #d8ffe9;
+  border-color: rgba(16, 185, 129, 0.6);
+  background: rgba(16, 185, 129, 0.18);
+}
+
+.fd-pill--soon {
+  color: #ffd9a8;
+  border-color: rgba(220, 38, 38, 0.4);
+  background: rgba(220, 38, 38, 0.14);
+}
+
+.fd-card-btn {
+  font-family: var(--fd-hud);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--fd-green);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.28), rgba(16, 185, 129, 0.12));
+  color: #eafff7;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+  touch-action: manipulation;
+}
+
+.fd-card-btn:hover {
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.42), rgba(16, 185, 129, 0.2));
+}
+
+.fd-card-btn:focus-visible {
+  outline: 3px solid var(--fd-green);
+  outline-offset: 2px;
+}
+
+.fd-card-btn[aria-disabled='true'],
+.fd-card-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  border-color: rgba(143, 163, 200, 0.35);
+  background: rgba(11, 19, 43, 0.6);
+  color: var(--fd-ink-dim);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------ mission (drill) header */
+.fd-mission-head {
+  width: min(1040px, 100%);
+  padding: 20px 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fd-mission-title {
+  margin: 0;
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fff;
+  font-weight: 800;
+}
+
+.fd-mission-sub {
+  margin: 4px 0 0;
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fd-ink-dim);
+}
+
+.fd-mission-main {
+  width: min(1040px, 100%);
+  padding: 18px 16px 40px;
+  display: grid;
+  gap: 22px;
+}
+
+@media (max-width: 560px) {
+  .fd-hub,
+  .fd-mission-main,
+  .fd-mission-head {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .fd-featured {
+    padding: 16px;
+  }
+  .fd-grid {
+    gap: 12px;
+  }
+}
