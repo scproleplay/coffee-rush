@@ -1,19 +1,34 @@
 /**
  * RAF Interview Simulator runtime — DOM wire-up.
- * Question bank and scoring helpers live in systems/interview.ts.
+ *
+ * Two-phase drill: think (plan silently) → answer out loud → self-mark against
+ * the model answer. The checklist is only revealed in the review phase, so the
+ * candidate cannot read the answer before delivering it.
  */
+import { createChecklist } from './checklist';
 import {
+  ANSWER_SECONDS,
   AREA_LABEL,
+  INTERVIEW_AREAS,
   INTERVIEW_QUESTIONS,
+  PHASE_COPY,
   THINK_SECONDS,
+  averageScore,
   formatTimer,
   markQuestion,
   nextQuestionAfter,
   pickQuestion,
   progress,
+  recordScore,
+  reviewVerdict,
+  type InterviewArea,
+  type InterviewPhase,
   type InterviewQuestion,
+  type InterviewScores,
   type InterviewSession,
 } from '../systems/interview';
+
+const SCORES_KEY = 'flightDeckInterviewScores';
 
 function must<T extends Element>(id: string): T {
   const el = document.getElementById(id);
@@ -22,8 +37,35 @@ function must<T extends Element>(id: string): T {
   return el as unknown as T;
 }
 
+function loadScores(): InterviewScores {
+  try {
+    const raw = localStorage.getItem(SCORES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== 'object' || parsed === null) return {};
+    const out: InterviewScores = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100) {
+        out[k] = Math.round(v);
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveScores(scores: InterviewScores): void {
+  try {
+    localStorage.setItem(SCORES_KEY, JSON.stringify(scores));
+  } catch {
+    /* private mode */
+  }
+}
+
 export function mountInterview(): { destroy: () => void } {
   const areaEl = must<HTMLElement>('intArea');
+  const phaseEl = must<HTMLElement>('intPhase');
   const questionEl = must<HTMLElement>('intQuestion');
   const timerEl = must<HTMLElement>('intTimer');
   const timerBar = must<HTMLElement>('intTimerBar');
@@ -33,117 +75,199 @@ export function mountInterview(): { destroy: () => void } {
   const keyPointsEl = must<HTMLElement>('intKeyPoints');
   const avoidEl = must<HTMLElement>('intAvoid');
   const progressEl = must<HTMLElement>('intProgress');
+  const avgEl = must<HTMLElement>('intAverage');
+  const scoreEl = must<HTMLElement>('intScore');
+  const notesEl = must<HTMLTextAreaElement>('intNotes');
   const nextBtn = must<HTMLButtonElement>('intNext');
+  const startBtn = must<HTMLButtonElement>('intStartThinking');
   const revealBtn = must<HTMLButtonElement>('intRevealBtn');
   const randomBtn = must<HTMLButtonElement>('intRandom');
+  const areaFilter = must<HTMLSelectElement>('intAreaFilter');
+  const phaseLabelEl = document.getElementById('intPhaseLabel');
+
+  /** The countdown bar label tracks which clock is running. */
+  const PHASE_BAR_LABEL: Record<InterviewPhase, string> = {
+    idle: 'Thinking time',
+    thinking: 'Thinking time',
+    answering: 'Answer time',
+    review: 'Review',
+  };
 
   let current: InterviewQuestion = pickQuestion();
   let session: InterviewSession = { seen: [], marked: [] };
+  let scores: InterviewScores = loadScores();
+  let ticked = new Set<string>();
+  let phase: InterviewPhase = 'idle';
   let secondsLeft = THINK_SECONDS;
+  let phaseTotal = THINK_SECONDS;
   let tickId: ReturnType<typeof setInterval> | null = null;
-  let running = false;
 
-  function setStatus(text: string, tone: 'idle' | 'good' = 'idle'): void {
+  function setStatus(text: string, tone: 'idle' | 'good' | 'bad' = 'idle'): void {
     statusEl.textContent = text;
     statusEl.classList.toggle('is-good', tone === 'good');
+    statusEl.classList.toggle('is-bad', tone === 'bad');
   }
 
   function paintProgress(): void {
     const p = progress(session);
-    progressEl.textContent = `${p.seen}/${p.total} covered · ${p.percent}%`;
+    progressEl.textContent = `${p.seen}/${p.total} · ${p.percent}%`;
+    const avg = averageScore(scores);
+    avgEl.textContent = `${avg}%`;
+  }
+
+  function paintPhase(): void {
+    phaseEl.textContent = PHASE_COPY[phase].label;
+    phaseEl.dataset.phase = phase;
+    if (phaseLabelEl) phaseLabelEl.textContent = PHASE_BAR_LABEL[phase];
+    setStatus(PHASE_COPY[phase].hint);
+    startBtn.textContent =
+      phase === 'thinking' ? 'Restart Think' : phase === 'answering' ? 'Skip to Review' : 'Start Thinking';
+    revealBtn.hidden = phase !== 'answering';
   }
 
   function paintTimer(): void {
-    const pct = Math.max(0, Math.min(1, secondsLeft / THINK_SECONDS));
+    const pct = phaseTotal > 0 ? Math.max(0, Math.min(1, secondsLeft / phaseTotal)) : 0;
     timerEl.textContent = formatTimer(secondsLeft);
     timerFill.style.width = `${(pct * 100).toFixed(1)}%`;
     timerFill.classList.toggle('is-low', pct < 0.34);
     timerBar.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
   }
 
-  function showKeyPoints(): void {
-    keyPointsEl.replaceChildren(
-      ...current.keyPoints.map((point) => {
-        const li = document.createElement('li');
-        li.textContent = point;
-        return li;
-      }),
-    );
-    avoidEl.textContent = `Watch out: ${current.avoid}`;
-    revealEl.hidden = false;
-    revealBtn.hidden = true;
-  }
-
   function stopTimer(): void {
-    running = false;
     if (tickId) {
       clearInterval(tickId);
       tickId = null;
     }
   }
 
-  function startTimer(): void {
+  function runPhase(next: InterviewPhase, seconds: number): void {
     stopTimer();
-    running = true;
-    secondsLeft = THINK_SECONDS;
+    phase = next;
+    secondsLeft = seconds;
+    phaseTotal = seconds;
+    paintPhase();
     paintTimer();
-    setStatus('Thinking time — 30 seconds');
+
     tickId = setInterval(() => {
-      if (!running) return;
       secondsLeft = Math.max(0, secondsLeft - 0.1);
       paintTimer();
-      if (secondsLeft <= 0) {
-        stopTimer();
-        setStatus('Time up — compare against the key points.', 'good');
-        showKeyPoints();
-      }
+      if (secondsLeft <= 0) advancePhase();
     }, 100);
   }
 
-  function renderQuestion(q: InterviewQuestion, restartTimer: boolean): void {
-    current = q;
-    areaEl.textContent = AREA_LABEL[q.area];
-    questionEl.textContent = q.question;
-    keyPointsEl.replaceChildren();
-    avoidEl.textContent = '';
-    revealEl.hidden = true;
-    revealBtn.hidden = false;
-    session = markQuestion(session, q.id);
-    paintProgress();
-    if (restartTimer) startTimer();
-    else {
-      secondsLeft = THINK_SECONDS;
-      paintTimer();
+  /** thinking → answering → review */
+  function advancePhase(): void {
+    if (phase === 'thinking') {
+      runPhase('answering', ANSWER_SECONDS);
+    } else if (phase === 'answering') {
+      stopTimer();
+      enterReview();
+    } else {
+      stopTimer();
     }
   }
 
+  function enterReview(): void {
+    phase = 'review';
+    paintPhase();
+    secondsLeft = 0;
+    paintTimer();
+    renderChecklist();
+    revealEl.hidden = false;
+  }
+
+  const checklist = createChecklist({
+    list: keyPointsEl,
+    avoid: avoidEl,
+    scoreEl,
+    onChange: (result) => {
+      if (phase === 'review') {
+        setStatus(
+          reviewVerdict(result.percent),
+          result.percent >= 70 ? 'good' : result.percent > 0 ? 'idle' : 'bad',
+        );
+      }
+      scores = recordScore(scores, current.id, result.percent);
+      saveScores(scores);
+      paintProgress();
+    },
+  });
+
+  /** Render the checklist only at review time. */
+  function renderChecklist(): void {
+    checklist.render(current, ticked);
+  }
+
+  function renderQuestion(q: InterviewQuestion): void {
+    current = q;
+    ticked = new Set();
+    areaEl.textContent = AREA_LABEL[q.area];
+    questionEl.textContent = q.question;
+    revealEl.hidden = true;
+    checklist.clear();
+    avoidEl.textContent = '';
+    scoreEl.textContent = '—';
+    session = markQuestion(session, q.id);
+    paintProgress();
+    stopTimer();
+    phase = 'idle';
+    secondsLeft = THINK_SECONDS;
+    phaseTotal = THINK_SECONDS;
+    paintPhase();
+    paintTimer();
+  }
+
+  /* --------------------------------------------------------------- events */
+
+  startBtn.addEventListener('click', () => {
+    if (phase === 'answering') {
+      stopTimer();
+      enterReview();
+      return;
+    }
+    runPhase('thinking', THINK_SECONDS);
+  });
+
   revealBtn.addEventListener('click', () => {
     stopTimer();
-    showKeyPoints();
-    setStatus('Key points revealed.');
+    enterReview();
   });
 
   nextBtn.addEventListener('click', () => {
-    renderQuestion(nextQuestionAfter(current.id), true);
+    const area = areaFilter.value as InterviewArea | '';
+    renderQuestion(
+      area ? pickQuestion(area, Math.random) : nextQuestionAfter(current.id),
+    );
   });
 
   randomBtn.addEventListener('click', () => {
-    renderQuestion(pickQuestion(undefined, Math.random), true);
+    const area = areaFilter.value as InterviewArea | '';
+    renderQuestion(pickQuestion(area || undefined, Math.random));
   });
 
-  // Idle state: question shown, timer not running until the user starts.
-  areaEl.textContent = AREA_LABEL[current.area];
-  questionEl.textContent = current.question;
-  paintTimer();
-  paintProgress();
-  setStatus('Press Start Thinking when you are ready.');
+  areaFilter.addEventListener('change', () => {
+    const area = areaFilter.value as InterviewArea | '';
+    renderQuestion(pickQuestion(area || undefined, Math.random));
+  });
 
-  // Start the clock on first interaction with the card so the page is calm
-  // until the user engages.
-  const startBtn = document.getElementById('intStartThinking');
-  if (startBtn) startBtn.addEventListener('click', () => startTimer());
+  // Keep the drafted answer as a local note, never sent anywhere.
+  notesEl.addEventListener('input', () => {
+    paintProgress();
+  });
+
+  /* ----------------------------------------------------------------- boot */
+
+  areaFilter.replaceChildren(
+    ...[
+      Object.assign(document.createElement('option'), { value: '', textContent: 'All areas' }),
+      ...INTERVIEW_AREAS.map((a) =>
+        Object.assign(document.createElement('option'), { value: a, textContent: AREA_LABEL[a] }),
+      ),
+    ],
+  );
 
   void INTERVIEW_QUESTIONS;
+  renderQuestion(current);
 
   return {
     destroy: () => stopTimer(),

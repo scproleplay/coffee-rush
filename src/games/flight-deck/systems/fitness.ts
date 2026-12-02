@@ -138,3 +138,116 @@ export function parseRunInput(raw: string): number | null {
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.round(n);
 }
+
+/* ---------------------------------------------------------------------------
+ * Guided workout
+ *
+ * A press-up test on its own is just a stopwatch. The drill instead runs a
+ * three-part assessment in order (2.4km entry → press-ups → sit-ups) so the
+ * candidate works through a realistic PJFT sequence, with a countdown before
+ * each rep test and a summary at the end.
+ * ------------------------------------------------------------------------- */
+
+export type WorkoutStepId = 'run' | 'press' | 'sit';
+
+export const WORKOUT_ORDER: readonly WorkoutStepId[] = ['run', 'press', 'sit'] as const;
+
+export const WORKOUT_LABEL: Record<WorkoutStepId, string> = {
+  run: '2.4km Run',
+  press: 'Press-ups',
+  sit: 'Sit-ups',
+};
+
+/** Seconds of "get ready" before each rep test starts counting. */
+export const GET_READY_SECONDS = 5;
+
+export interface StepState {
+  done: boolean;
+  /** Reps completed (or run seconds entered). */
+  value: number | null;
+  passed: boolean;
+}
+
+export type WorkoutState = Record<WorkoutStepId, StepState>;
+
+export function emptyWorkout(): WorkoutState {
+  return {
+    run: { done: false, value: null, passed: false },
+    press: { done: false, value: null, passed: false },
+    sit: { done: false, value: null, passed: false },
+  };
+}
+
+export function markStep(
+  state: WorkoutState,
+  id: WorkoutStepId,
+  value: number,
+  passed: boolean,
+): WorkoutState {
+  return { ...state, [id]: { done: true, value, passed } };
+}
+
+/** First step not yet completed, or null when the workout is finished. */
+export function nextStep(state: WorkoutState): WorkoutStepId | null {
+  for (const id of WORKOUT_ORDER) {
+    if (!state[id].done) return id;
+  }
+  return null;
+}
+
+export function workoutSummary(state: WorkoutState): {
+  attempted: number;
+  passed: number;
+  complete: boolean;
+} {
+  let attempted = 0;
+  let passed = 0;
+  for (const id of WORKOUT_ORDER) {
+    if (state[id].done) {
+      attempted += 1;
+      if (state[id].passed) passed += 1;
+    }
+  }
+  return { attempted, passed, complete: attempted === WORKOUT_ORDER.length };
+}
+
+/**
+ * Live pacing: are you on track to hit the target at the current rate?
+ * `elapsed` is seconds into the test, `remaining` seconds left.
+ */
+export function paceStatus(
+  reps: number,
+  elapsed: number,
+  remaining: number,
+  target: number,
+): {
+  /** Projected reps if the current rate holds. */
+  projected: number;
+  /** Reps still needed to hit target. */
+  needed: number;
+  onTrack: boolean;
+  /** 0..1 progress toward target, for the meter. */
+  progress: number;
+} {
+  const safeElapsed = Math.max(0, elapsed);
+  const safeTarget = Math.max(1, target);
+  const needed = Math.max(0, safeTarget - reps);
+
+  // A projection from the first second or two is noise: two taps in 2s
+  // extrapolates to hundreds of reps. Only project once there is a usable
+  // sample; before that, report the current count as the expectation.
+  const SAMPLE_SECONDS = 8;
+  const hasSample = safeElapsed >= SAMPLE_SECONDS;
+  // No human does more than ~3 reps/second; clamp the extrapolation.
+  const rate = hasSample ? Math.min(3, reps / safeElapsed) : 0;
+  const projected = hasSample
+    ? Math.round(rate * (safeElapsed + Math.max(0, remaining)))
+    : reps;
+
+  return {
+    projected,
+    needed,
+    onTrack: reps >= safeTarget || (hasSample && projected >= safeTarget),
+    progress: Math.min(1, reps / safeTarget),
+  };
+}

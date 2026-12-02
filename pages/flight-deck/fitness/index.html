@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="RAF Fitness Test Prep — find your 2.4km run, press-up and sit-up targets by age and sex, with built-in 60-second rep timers."
+      content="RAF Fitness Test Prep — guided PJFT-style workout. Find your 2.4km, press-up and sit-up targets by age and sex, then run the timed assessment with live rep tracking and pacing."
     />
     <title>RAF Fitness Test Prep 🏃 · RAF Flight Deck</title>
     <link
@@ -67,64 +67,26 @@
           <p class="fd-radar-caption" id="fitTargetsNote"></p>
         </section>
 
-        <!-- ------------------------------------------------ PRESS-UPS -->
-        <section class="fd-panel" aria-labelledby="fitPressTitle">
+        <!-- --------------------------------------------------- WORKOUT -->
+        <section class="fd-panel" aria-labelledby="fitWorkoutTitle">
           <div class="fd-panel-head">
-            <h2 class="fd-panel-title" id="fitPressTitle">Press-Up Test · 60s</h2>
-            <span class="fd-panel-code">Tap Count each rep</span>
+            <h2 class="fd-panel-title" id="fitWorkoutTitle">Guided Workout</h2>
+            <span class="fd-panel-code" id="fitWorkoutProgress">Step 1 of 3</span>
           </div>
 
-          <div class="fd-stats">
-            <div class="fd-stat" id="fitPressTimerStat">
-              <span class="fd-stat-label">Time left</span>
-              <span class="fd-stat-value" id="fitPressTimer">1:00</span>
-            </div>
-            <div class="fd-stat">
-              <span class="fd-stat-label">Reps</span>
-              <span class="fd-stat-value" id="fitPressCount">0</span>
-            </div>
+          <div class="fd-workout-step">
+            <span class="fd-workout-label" id="fitStepLabel">Next: 2.4km Run</span>
+            <span class="fd-workout-value" id="fitStepValue">0/3</span>
           </div>
 
-          <div class="fd-actions">
-            <button class="fd-btn" type="button" id="fitPressRep" disabled>+1 Rep</button>
-            <button class="fd-btn fd-btn--blue" type="button" id="fitPressStart">Start Test</button>
-          </div>
-          <p class="fd-status" id="fitPressResult" role="status" aria-live="polite"></p>
-        </section>
-
-        <!-- ------------------------------------------------- SIT-UPS -->
-        <section class="fd-panel" aria-labelledby="fitSitTitle">
-          <div class="fd-panel-head">
-            <h2 class="fd-panel-title" id="fitSitTitle">Sit-Up Test · 60s</h2>
-            <span class="fd-panel-code">Tap Count each rep</span>
+          <div class="fd-actions" style="justify-content: flex-start">
+            <button class="fd-btn fd-btn--blue" type="button" id="fitBegin">
+              Start 2.4km Run
+            </button>
           </div>
 
-          <div class="fd-stats">
-            <div class="fd-stat" id="fitSitTimerStat">
-              <span class="fd-stat-label">Time left</span>
-              <span class="fd-stat-value" id="fitSitTimer">1:00</span>
-            </div>
-            <div class="fd-stat">
-              <span class="fd-stat-label">Reps</span>
-              <span class="fd-stat-value" id="fitSitCount">0</span>
-            </div>
-          </div>
-
-          <div class="fd-actions">
-            <button class="fd-btn" type="button" id="fitSitRep" disabled>+1 Rep</button>
-            <button class="fd-btn fd-btn--blue" type="button" id="fitSitStart">Start Test</button>
-          </div>
-          <p class="fd-status" id="fitSitResult" role="status" aria-live="polite"></p>
-        </section>
-
-        <!-- ------------------------------------------------------ RUN -->
-        <section class="fd-panel" aria-labelledby="fitRunTitle">
-          <div class="fd-panel-head">
-            <h2 class="fd-panel-title" id="fitRunTitle">2.4km Run Check</h2>
-            <span class="fd-panel-code">Enter m:ss</span>
-          </div>
-
-          <div class="fd-lb-form">
+          <!-- Run entry (only shown for the run step) -->
+          <div id="fitRunPanel" class="fd-lb-form" style="margin-top: 14px" hidden>
             <label class="fd-sr-only" for="fitRunInput">Run time</label>
             <input
               class="fd-input"
@@ -134,13 +96,50 @@
               placeholder="e.g. 11:30"
               aria-label="Run time as minutes and seconds"
             />
-            <button class="fd-btn fd-btn--blue" type="button" id="fitRunCheck">
-              Check Time
+            <button class="fd-btn fd-btn--blue" type="button" id="fitRunSubmit">
+              Log Run Time
             </button>
           </div>
-          <p class="fd-status" id="fitRunResult" role="status" aria-live="polite"></p>
-        </section>
 
+          <!-- Active rep test -->
+          <div id="fitActive" hidden>
+            <h3 class="fd-panel-title" id="fitActiveTitle" style="margin: 16px 0 10px">
+              Press-ups · 60s
+            </h3>
+
+            <div class="fd-stats">
+              <div class="fd-stat">
+                <span class="fd-stat-label">Time left</span>
+                <span class="fd-stat-value" id="fitTimer">1:00</span>
+              </div>
+              <div class="fd-stat">
+                <span class="fd-stat-label">Reps</span>
+                <span class="fd-stat-value" id="fitCount">0</span>
+              </div>
+            </div>
+
+            <div class="fd-pace" aria-hidden="true">
+              <div class="fd-pace-fill" id="fitPaceFill"></div>
+            </div>
+            <div class="fd-pace-legend">
+              <span>0%</span>
+              <span>Target</span>
+            </div>
+            <p class="fd-radar-caption" id="fitPaceNote"></p>
+
+            <button class="fd-rep-btn" type="button" id="fitRep" disabled>
+              Tap for each rep
+            </button>
+
+            <div class="fd-actions">
+              <button class="fd-btn fd-btn--ghost" type="button" id="fitStop">Stop Test</button>
+            </div>
+          </div>
+
+          <p class="fd-status" id="fitResult" role="status" aria-live="polite"></p>
+
+          <div class="fd-results" id="fitSummary" hidden></div>
+        </section>
       </main>
 
       <footer class="fd-footer">

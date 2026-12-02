@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   AGE_BANDS,
+  GET_READY_SECONDS,
+  WORKOUT_LABEL,
+  WORKOUT_ORDER,
+  emptyWorkout,
+  markStep,
+  nextStep,
+  paceStatus,
+  workoutSummary,
   MAX_AGE,
   MIN_AGE,
   REP_SECONDS,
@@ -123,5 +131,102 @@ describe('assessment', () => {
     expect(assessRun(690, 690).met).toBe(true);
     expect(assessRun(700, 690)).toMatchObject({ met: false, delta: -10 });
     expect(assessRun(0, 690).met).toBe(false);
+  });
+});
+
+describe('guided workout', () => {
+  it('starts empty with the run first', () => {
+    const w = emptyWorkout();
+    expect(nextStep(w)).toBe('run');
+    expect(workoutSummary(w)).toEqual({ attempted: 0, passed: 0, complete: false });
+  });
+
+  it('advances in order and completes', () => {
+    let w = emptyWorkout();
+    w = markStep(w, 'run', 660, true);
+    expect(nextStep(w)).toBe('press');
+    w = markStep(w, 'press', 25, true);
+    expect(nextStep(w)).toBe('sit');
+    w = markStep(w, 'sit', 10, false);
+    expect(nextStep(w)).toBeNull();
+    expect(workoutSummary(w)).toEqual({ attempted: 3, passed: 2, complete: true });
+  });
+
+  it('does not mutate the previous state', () => {
+    const before = emptyWorkout();
+    const after = markStep(before, 'run', 600, true);
+    expect(before.run.done).toBe(false);
+    expect(after.run.done).toBe(true);
+  });
+
+  it('records the value and pass flag per step', () => {
+    const w = markStep(emptyWorkout(), 'press', 12, false);
+    expect(w.press).toEqual({ done: true, value: 12, passed: false });
+  });
+});
+
+describe('paceStatus', () => {
+  it('projects from the current rate', () => {
+    // 10 reps in 15s → ~0.67/s → 45s left projects ~40 more → 50 total
+    const p = paceStatus(10, 15, 45, 30);
+    expect(p.projected).toBeGreaterThan(30);
+    expect(p.onTrack).toBe(true);
+    expect(p.needed).toBe(20);
+  });
+
+  it('flags falling behind the target', () => {
+    const p = paceStatus(2, 30, 30, 30);
+    expect(p.projected).toBeLessThan(30);
+    expect(p.onTrack).toBe(false);
+    expect(p.needed).toBe(28);
+  });
+
+  it('counts as on track once the target is reached', () => {
+    const p = paceStatus(30, 10, 50, 30);
+    expect(p.onTrack).toBe(true);
+    expect(p.progress).toBe(1);
+    expect(p.needed).toBe(0);
+  });
+
+  it('handles zero elapsed without dividing by zero', () => {
+    const p = paceStatus(0, 0, 60, 20);
+    expect(Number.isFinite(p.projected)).toBe(true);
+    expect(p.progress).toBe(0);
+  });
+
+  it('caps progress at 1', () => {
+    expect(paceStatus(99, 30, 30, 20).progress).toBe(1);
+  });
+});
+
+describe('workout constants', () => {
+  it('has a label for every step and a sensible ready countdown', () => {
+    for (const id of WORKOUT_ORDER) {
+      expect(WORKOUT_LABEL[id].length).toBeGreaterThan(0);
+    }
+    expect(GET_READY_SECONDS).toBeGreaterThan(0);
+    expect(GET_READY_SECONDS).toBeLessThan(REP_SECONDS);
+  });
+});
+
+describe('paceStatus early-sample guard', () => {
+  it('does not extrapolate wildly in the first seconds', () => {
+    // 2 taps in 2 seconds would otherwise project hundreds of reps.
+    const p = paceStatus(2, 2, 58, 20);
+    expect(p.projected).toBe(2);
+    expect(p.onTrack).toBe(false);
+  });
+
+  it('projects once a usable sample exists', () => {
+    const p = paceStatus(8, 10, 50, 20);
+    // 0.8/s over 60s → ~48
+    expect(p.projected).toBeGreaterThan(20);
+    expect(p.onTrack).toBe(true);
+  });
+
+  it('clamps implausible tap rates', () => {
+    // 100 taps in 10s = 10/s, clamped to 3/s → 3 * 60 = 180
+    const p = paceStatus(100, 10, 50, 20);
+    expect(p.projected).toBeLessThanOrEqual(180);
   });
 });

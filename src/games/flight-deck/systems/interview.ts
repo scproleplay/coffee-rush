@@ -211,3 +211,82 @@ export function formatTimer(seconds: number): string {
   const rem = s % 60;
   return `${m}:${String(rem).padStart(2, '0')}`;
 }
+
+/* ---------------------------------------------------------------------------
+ * Two-phase delivery
+ *
+ * Real OASC practice is: hear the question, think, then ANSWER OUT LOUD for a
+ * fixed window, and only then compare against the model answer. The simulator
+ * models both phases so the timer is a drill rather than decoration.
+ * ------------------------------------------------------------------------- */
+
+export type InterviewPhase = 'idle' | 'thinking' | 'answering' | 'review';
+
+/** Seconds to deliver the answer once thinking time expires. */
+export const ANSWER_SECONDS = 90;
+
+export const PHASE_COPY: Record<InterviewPhase, { label: string; hint: string }> = {
+  idle: {
+    label: 'Ready',
+    hint: 'Read the question, then start the clock.',
+  },
+  thinking: {
+    label: 'Thinking',
+    hint: 'Plan your structure — do not speak yet.',
+  },
+  answering: {
+    label: 'Answer out loud',
+    hint: 'Speak your answer now. The key points stay hidden until you review.',
+  },
+  review: {
+    label: 'Review',
+    hint: 'Check which points you actually covered.',
+  },
+};
+
+/**
+ * Self-marking score: how many of the model answer's key points the candidate
+ * ticked, as a percentage. A candidate who ticks everything scores 100.
+ */
+export function checklistScore(ticked: ReadonlySet<string>, question: InterviewQuestion): {
+  hit: number;
+  total: number;
+  percent: number;
+} {
+  const total = question.keyPoints.length;
+  let hit = 0;
+  for (const point of question.keyPoints) {
+    if (ticked.has(point)) hit += 1;
+  }
+  return { hit, total, percent: total === 0 ? 0 : Math.round((hit / total) * 100) };
+}
+
+/** Coaching line based on how much of the checklist was covered. */
+export function reviewVerdict(percent: number): string {
+  if (percent >= 90) return 'Excellent — that would hold up at OASC.';
+  if (percent >= 70) return 'Strong. Tighten the points you missed.';
+  if (percent >= 40) return 'Workable answer, but you left evidence on the table.';
+  if (percent >= 1) return 'Thin. Rehearse this one again out loud.';
+  return 'Nothing ticked — speak the answer before reviewing next time.';
+}
+
+/** Per-question best score, so a session can show improvement. */
+export type InterviewScores = Record<string, number>;
+
+export function recordScore(
+  scores: InterviewScores,
+  id: string,
+  percent: number,
+): InterviewScores {
+  const prev = scores[id] ?? 0;
+  return { ...scores, [id]: Math.max(prev, Math.round(percent)) };
+}
+
+export function averageScore(scores: InterviewScores): number {
+  const values = Object.values(scores);
+  if (!values.length) return 0;
+  return Math.round(values.reduce((a, b) => a + b, 0) / values.length);
+}
+
+/** Areas present in the bank, useful for the area filter control. */
+export const INTERVIEW_AREAS = Object.keys(AREA_LABEL) as InterviewArea[];

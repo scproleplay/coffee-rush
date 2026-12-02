@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="RAF Interview Simulator — OASC and selection practice questions on RAF values, current operations, aircraft and leadership, with a 30-second timer and key points."
+      content="RAF Interview Simulator — OASC and selection practice. Think, answer out loud against a timer, then self-mark against the model answer's key points."
     />
     <title>RAF Interview Simulator 🎙️ · RAF Flight Deck</title>
     <link
@@ -32,21 +32,29 @@
 
           <div class="fd-stats">
             <div class="fd-stat">
-              <span class="fd-stat-label">Covered</span>
-              <span class="fd-stat-value" id="intProgress">0/10 covered · 0%</span>
+              <span class="fd-stat-label">Phase</span>
+              <span class="fd-stat-value" id="intPhase" data-phase="idle">Ready</span>
             </div>
             <div class="fd-stat" id="intTimerStat">
-              <span class="fd-stat-label">Think time</span>
+              <span class="fd-stat-label">Timer</span>
               <span class="fd-stat-value" id="intTimer">0:30</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">This answer</span>
+              <span class="fd-stat-value" id="intScore">—</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Average</span>
+              <span class="fd-stat-value" id="intAverage">0%</span>
             </div>
           </div>
 
           <div class="fd-countdown">
-            <span>Thinking time</span>
+            <span id="intPhaseLabel">Thinking time</span>
             <div
               class="fd-countdown-bar"
               role="progressbar"
-              aria-label="Thinking time remaining"
+              aria-label="Time remaining in the current phase"
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow="100"
@@ -64,24 +72,49 @@
           <p class="fd-status" id="intStatus" role="status" aria-live="polite"></p>
 
           <div class="fd-actions">
-            <button class="fd-btn" type="button" id="intStartThinking">
-              Start Thinking
-            </button>
-            <button class="fd-btn fd-btn--blue" type="button" id="intRevealBtn">
-              Reveal Key Points
+            <button class="fd-btn" type="button" id="intStartThinking">Start Thinking</button>
+            <button class="fd-btn fd-btn--blue" type="button" id="intRevealBtn" hidden>
+              I've Answered — Review
             </button>
             <button class="fd-btn fd-btn--ghost" type="button" id="intNext">Next Question</button>
             <button class="fd-btn fd-btn--ghost" type="button" id="intRandom">Random</button>
           </div>
 
-          <div id="intReveal" class="fd-panel" style="margin-top: 16px" hidden>
-            <div class="fd-panel-head">
-              <h3 class="fd-panel-title">Key points to mention</h3>
-              <span class="fd-panel-code">Checklist</span>
-            </div>
-            <ul class="fd-keypoints" id="intKeyPoints"></ul>
-            <p class="fd-radar-caption" id="intAvoid"></p>
+          <div class="fd-lb-form" style="margin-top: 14px">
+            <label class="fd-sr-only" for="intAreaFilter">Filter by area</label>
+            <select class="fd-input" id="intAreaFilter" aria-label="Filter questions by area"></select>
+            <span class="fd-lb-status" id="intProgress">0/10 · 0%</span>
           </div>
+        </section>
+
+        <!-- ------------------------------------------------- ANSWER NOTES -->
+        <section class="fd-panel" aria-labelledby="intNotesTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="intNotesTitle">Your Answer Draft</h2>
+            <span class="fd-panel-code">Stays on this device</span>
+          </div>
+          <p class="fd-radar-caption" style="text-align: left; margin-bottom: 10px">
+            Speak the answer out loud first, then jot the structure here so you can
+            compare it against the model answer.
+          </p>
+          <label class="fd-sr-only" for="intNotes">Answer notes</label>
+          <textarea
+            class="fd-input fd-textarea"
+            id="intNotes"
+            rows="5"
+            spellcheck="true"
+            placeholder="Situation → Task → Action → Result…"
+          ></textarea>
+        </section>
+
+        <!-- ----------------------------------------------------- REVIEW -->
+        <section id="intReveal" class="fd-panel" aria-labelledby="intRevealTitle" hidden>
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="intRevealTitle">Key Points to Mention</h2>
+            <span class="fd-panel-code">Tick what you actually said</span>
+          </div>
+          <ul class="fd-keypoints fd-checklist" id="intKeyPoints"></ul>
+          <p class="fd-radar-caption" id="intAvoid"></p>
         </section>
       </main>
 

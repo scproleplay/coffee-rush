@@ -1082,3 +1082,211 @@
     font-size: 0.78rem;
   }
 }
+
+/* ==========================================================================
+   Interactive additions — interview checklist + draft, fitness workout
+   ========================================================================== */
+
+/* Multi-line answer draft */
+.fd-textarea {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.6;
+  font-family: var(--fd-hud);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+
+/* Phase chip colouring */
+.fd-stat-value[data-phase='thinking'] {
+  color: var(--fd-green);
+}
+.fd-stat-value[data-phase='answering'] {
+  color: #ffd24a;
+}
+.fd-stat-value[data-phase='review'] {
+  color: #7ec8ff;
+}
+
+/* Self-marking checklist */
+.fd-checklist {
+  list-style: none;
+  padding-left: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.fd-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(143, 163, 200, 0.28);
+  background: rgba(11, 19, 43, 0.7);
+  cursor: pointer;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--fd-ink);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.fd-check:hover {
+  border-color: var(--fd-green);
+}
+
+.fd-check:has(input:checked) {
+  border-color: var(--fd-green);
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.fd-check input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--fd-green);
+  cursor: pointer;
+}
+
+.fd-check:focus-within {
+  outline: 3px solid var(--fd-green);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------- fitness workout */
+.fd-workout-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.fd-workout-step.is-done {
+  border-color: rgba(143, 163, 200, 0.3);
+  background: rgba(11, 19, 43, 0.7);
+}
+
+.fd-workout-label {
+  font-size: 0.66rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--fd-ink-dim);
+}
+
+.fd-workout-value {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--fd-green);
+}
+
+/* Big tap target for counting reps */
+.fd-rep-btn {
+  font-family: var(--fd-hud);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  width: 100%;
+  padding: 20px 14px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: 2px solid var(--fd-green);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.3), rgba(16, 185, 129, 0.12));
+  color: #eafff7;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.05s ease, background 0.15s ease;
+}
+
+.fd-rep-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  background: rgba(16, 185, 129, 0.45);
+}
+
+.fd-rep-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fd-rep-btn:focus-visible {
+  outline: 3px solid var(--fd-green);
+  outline-offset: 2px;
+}
+
+/* Live pacing meter: reps vs elapsed time */
+.fd-pace {
+  position: relative;
+  height: 10px;
+  margin: 12px 0 4px;
+  border-radius: 5px;
+  background: rgba(11, 19, 43, 0.9);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  overflow: hidden;
+}
+
+.fd-pace-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--fd-green);
+  transition: width 0.15s linear;
+}
+
+.fd-pace-fill.is-behind {
+  background: var(--fd-red);
+}
+
+.fd-pace-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fd-ink-dim);
+}
+
+.fd-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fd-result-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(143, 163, 200, 0.28);
+  background: rgba(11, 19, 43, 0.7);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.fd-result-row.is-pass {
+  border-color: rgba(16, 185, 129, 0.6);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.fd-result-row.is-fail {
+  border-color: rgba(220, 38, 38, 0.55);
+  background: rgba(220, 38, 38, 0.12);
+}
+
+.fd-result-mark {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
