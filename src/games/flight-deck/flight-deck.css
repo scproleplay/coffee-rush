@@ -1015,3 +1015,70 @@
     gap: 12px;
   }
 }
+
+/* ==========================================================================
+   Selection Prep sections — one block per area on the hub.
+   ========================================================================== */
+
+.fd-section {
+  margin-bottom: 26px;
+}
+
+.fd-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.22);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+}
+
+.fd-section-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--fd-green);
+}
+
+.fd-section-code {
+  font-size: 0.58rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fd-ink-dim);
+}
+
+.fd-section-blurb {
+  margin: 0 0 14px;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--fd-ink-dim);
+  max-width: 70ch;
+}
+
+/* Interview key-point checklist */
+.fd-keypoints {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  letter-spacing: 0.03em;
+  color: var(--fd-ink);
+}
+
+.fd-keypoints li::marker {
+  color: var(--fd-green);
+}
+
+@media (max-width: 560px) {
+  .fd-section-title {
+    letter-spacing: 0.16em;
+    font-size: 0.78rem;
+  }
+}

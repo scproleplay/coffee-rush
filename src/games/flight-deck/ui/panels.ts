@@ -26,7 +26,8 @@ import {
   type PollState,
 } from '../systems/poll';
 
-export type BoardGame = 'bearing-lock' | 'sortie-fuel';
+/** Games that produce a leaderboard-eligible score. */
+export type BoardGame = 'bearing-lock' | 'sortie-fuel' | 'daa-quick-fire';
 
 /**
  * `cloudRanked: false` means the leaderboard table's `game` CHECK has not been
@@ -64,7 +65,11 @@ export function mountLeaderboardPanel(
 ): LeaderboardPanelApi {
   let active: BoardGame = initial;
   let loadSeq = 0;
-  const pending: Record<BoardGame, number> = { 'bearing-lock': 0, 'sortie-fuel': 0 };
+  const pending: Record<BoardGame, number> = {
+    'bearing-lock': 0,
+    'sortie-fuel': 0,
+    'daa-quick-fire': 0,
+  };
 
   const { list, nickInput, submitBtn, status } = els;
 

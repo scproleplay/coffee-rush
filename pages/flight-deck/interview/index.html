@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="RAF Interview Simulator — OASC and selection practice questions on RAF values, current operations, aircraft and leadership, with a 30-second timer and key points."
+    />
+    <title>RAF Interview Simulator 🎙️ · RAF Flight Deck</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>"
+    />
+  </head>
+  <body>
+    <div class="fd-app">
+      <header class="fd-mission-head">
+        <div>
+          <h1 class="fd-mission-title">🎙️ RAF Interview Simulator</h1>
+          <p class="fd-mission-sub">OASC · Selection Simulator</p>
+        </div>
+        <a class="fd-btn fd-btn--ghost" href="/flight-deck/">← Back to Flight Deck</a>
+      </header>
+
+      <main class="fd-mission-main">
+        <section class="fd-panel" aria-labelledby="intTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="intTitle">Interview Practice</h2>
+            <span class="fd-panel-code" id="intArea">RAF Values &amp; Ethos</span>
+          </div>
+
+          <div class="fd-stats">
+            <div class="fd-stat">
+              <span class="fd-stat-label">Covered</span>
+              <span class="fd-stat-value" id="intProgress">0/10 covered · 0%</span>
+            </div>
+            <div class="fd-stat" id="intTimerStat">
+              <span class="fd-stat-label">Think time</span>
+              <span class="fd-stat-value" id="intTimer">0:30</span>
+            </div>
+          </div>
+
+          <div class="fd-countdown">
+            <span>Thinking time</span>
+            <div
+              class="fd-countdown-bar"
+              role="progressbar"
+              aria-label="Thinking time remaining"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+              id="intTimerBar"
+            >
+              <div class="fd-countdown-fill" id="intTimerFill"></div>
+            </div>
+          </div>
+
+          <div class="fd-prompt" style="margin-top: 14px">
+            <p class="fd-prompt-data">Question</p>
+            <p class="fd-prompt-ask" id="intQuestion">Loading question…</p>
+          </div>
+
+          <p class="fd-status" id="intStatus" role="status" aria-live="polite"></p>
+
+          <div class="fd-actions">
+            <button class="fd-btn" type="button" id="intStartThinking">
+              Start Thinking
+            </button>
+            <button class="fd-btn fd-btn--blue" type="button" id="intRevealBtn">
+              Reveal Key Points
+            </button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="intNext">Next Question</button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="intRandom">Random</button>
+          </div>
+
+          <div id="intReveal" class="fd-panel" style="margin-top: 16px" hidden>
+            <div class="fd-panel-head">
+              <h3 class="fd-panel-title">Key points to mention</h3>
+              <span class="fd-panel-code">Checklist</span>
+            </div>
+            <ul class="fd-keypoints" id="intKeyPoints"></ul>
+            <p class="fd-radar-caption" id="intAvoid"></p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="fd-footer">
+        <a href="/flight-deck/">← Flight Deck</a>
+        <a href="/">CodeCup Arcade</a>
+        <span>CodeCup Arcade · RAF Flight Deck</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/games/flight-deck/missions/interview.ts"></script>
+  </body>
+</html>

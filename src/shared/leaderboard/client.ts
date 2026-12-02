@@ -120,7 +120,10 @@ export const RANK_RULES: Record<LeaderboardGameId, RankRule> = {
   // can render a tab for them without a special case.
   'horizon-multitask': { column: 'score', direction: 'desc' },
   'memory-radar': { column: 'score', direction: 'desc' },
-  'intercept-math': { column: 'score', direction: 'desc' },
+  // RAF Selection Prep modules.
+  'daa-quick-fire': { column: 'score', direction: 'desc' },
+  'interview-sim': { column: 'score', direction: 'desc' },
+  'fitness-test': { column: 'score', direction: 'desc' },
 };
 
 /** How many rows to pull so dedupe can still fill a top-100 board. */

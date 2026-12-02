@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="DAA Quick-Fire Trainer — Defence Aptitude Assessment practice for work rate, numerical and spatial reasoning under a timer."
+    />
+    <title>DAA Quick-Fire Trainer ⚡ · RAF Flight Deck</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>"
+    />
+  </head>
+  <body>
+    <div class="fd-app">
+      <header class="fd-mission-head">
+        <div>
+          <h1 class="fd-mission-title">⚡ DAA Quick-Fire Trainer</h1>
+          <p class="fd-mission-sub">DAA · Defence Aptitude Assessment</p>
+        </div>
+        <a class="fd-btn fd-btn--ghost" href="/flight-deck/">← Back to Flight Deck</a>
+      </header>
+
+      <main class="fd-mission-main">
+        <section class="fd-panel" aria-labelledby="daaTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="daaTitle">Battery · Quick-Fire</h2>
+            <span class="fd-panel-code" id="daaCategory">Work Rate</span>
+          </div>
+
+          <div class="fd-stats">
+            <div class="fd-stat">
+              <span class="fd-stat-label">Score</span>
+              <span class="fd-stat-value" id="daaScore">0</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Question</span>
+              <span class="fd-stat-value" id="daaProgress">1/18</span>
+            </div>
+            <div class="fd-stat" id="daaTimeStat">
+              <span class="fd-stat-label">Clock</span>
+              <span class="fd-stat-value" id="daaTime">12.0s</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Best</span>
+              <span class="fd-stat-value" id="daaBest">0</span>
+            </div>
+          </div>
+
+          <div class="fd-countdown">
+            <span>Answer window</span>
+            <div
+              class="fd-countdown-bar"
+              role="progressbar"
+              aria-label="Time remaining for this question"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+              id="daaTimeBar"
+            >
+              <div class="fd-countdown-fill" id="daaTimeFill"></div>
+            </div>
+          </div>
+
+          <div class="fd-prompt" style="margin-top: 14px">
+            <p class="fd-prompt-ask" id="daaPrompt">Loading question…</p>
+          </div>
+
+          <div class="fd-options" id="daaOptions" role="group" aria-label="Answer choices"></div>
+          <p class="fd-status" id="daaStatus" role="status" aria-live="polite"></p>
+          <p class="fd-radar-caption" id="daaExplain" aria-live="polite"></p>
+
+          <div class="fd-actions">
+            <button class="fd-btn fd-btn--blue" type="button" id="daaStart">
+              Start Battery
+            </button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="daaReset">Reset Best</button>
+          </div>
+        </section>
+
+        <section class="fd-panel" aria-labelledby="fdLbTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="fdLbTitle">🌍 Squadron Leaderboard</h2>
+            <span class="fd-panel-code">DAA Quick-Fire</span>
+          </div>
+
+          <ol class="fd-lb-list" id="fdLbList" aria-live="polite" aria-busy="true">
+            <li class="lb-empty">Loading…</li>
+          </ol>
+
+          <div class="fd-lb-form">
+            <label class="fd-sr-only" for="fdLbNick">Nickname</label>
+            <input
+              class="fd-input"
+              id="fdLbNick"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Nickname (1–12)"
+            />
+            <button class="fd-btn" type="button" id="fdLbSubmit">Submit Score</button>
+            <span class="fd-lb-status" id="fdLbStatus" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="fd-footer">
+        <a href="/flight-deck/">← Flight Deck</a>
+        <a href="/">CodeCup Arcade</a>
+        <span>CodeCup Arcade · RAF Flight Deck</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/games/flight-deck/missions/daa.ts"></script>
+  </body>
+</html>

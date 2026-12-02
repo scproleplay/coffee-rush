@@ -16,13 +16,52 @@ export type GameId =
   // Flight Deck library placeholders — shown as "Coming Soon" cards only.
   | 'horizon-multitask'
   | 'memory-radar'
-  | 'intercept-math';
+  // RAF Selection Prep modules
+  | 'daa-quick-fire'
+  | 'interview-sim'
+  | 'fitness-test';
 
 /**
  * Order in which a `GameDefinition` is shown in site-wide lists.
  * `squadron` games live on the RAF Flight Deck rather than the Coffee Arcade.
  */
 export type GameSquadron = 'arcade' | 'flight-deck';
+
+/** The four RAF Selection Prep sections on the Flight Deck hub. */
+export type FlightDeckSection = 'cbat' | 'daa' | 'interview' | 'fitness';
+
+/** Section order + copy for the hub. */
+export const FLIGHT_DECK_SECTIONS: ReadonlyArray<{
+  id: FlightDeckSection;
+  title: string;
+  code: string;
+  blurb: string;
+}> = [
+  {
+    id: 'cbat',
+    title: 'CBAT',
+    code: 'Pilot & Aircrew Aptitude',
+    blurb: 'Computer-based aptitude battery: bearings, mental maths and multitasking.',
+  },
+  {
+    id: 'daa',
+    title: 'DAA',
+    code: 'Defence Aptitude Assessment',
+    blurb: 'Work rate, numerical and spatial reasoning under a hard clock.',
+  },
+  {
+    id: 'interview',
+    title: 'Fake Interview',
+    code: 'OASC & Selection Simulator',
+    blurb: 'Practise real OASC questions with a thinking timer and key points.',
+  },
+  {
+    id: 'fitness',
+    title: 'Mini Fitness Test',
+    code: 'PJFT Standards & Timer',
+    blurb: 'Know your 2.4km, press-up and sit-up targets, then test them.',
+  },
+];
 
 export interface GameDefinition {
   id: GameId;
@@ -52,6 +91,8 @@ export interface GameDefinition {
    * the Flight Deck library as a vote signal but cannot be launched.
    */
   status?: GameStatus;
+  /** Which RAF Selection Prep section this card belongs to. */
+  section?: FlightDeckSection;
 }
 
 export type GameStatus = 'active' | 'coming-soon';
@@ -112,6 +153,11 @@ export const GAMES: GameDefinition[] = [
   // `cloudRanked: false` until the migration in supabase/ is applied. The
   // leaderboard table's `game` CHECK is currently limited to the five arcade
   // slugs, so a submission with these ids would be rejected by Postgres.
+  //
+  // Cards are grouped into the four Selection Prep sections; the hub reads
+  // `section` to build one grid per section.
+  //
+  // --- 1. CBAT (Pilot & Aircrew Aptitude) ---------------------------------
   {
     id: 'bearing-lock',
     name: 'Bearing Lock',
@@ -124,6 +170,7 @@ export const GAMES: GameDefinition[] = [
     squadron: 'flight-deck',
     cloudRanked: false,
     status: 'active',
+    section: 'cbat',
   },
   {
     id: 'sortie-fuel',
@@ -137,9 +184,8 @@ export const GAMES: GameDefinition[] = [
     squadron: 'flight-deck',
     cloudRanked: false,
     status: 'active',
+    section: 'cbat',
   },
-  // Library-only placeholders. They mirror the Next Game Poll options so the
-  // grid reads as a roadmap; they have no route and no leaderboard id.
   {
     id: 'horizon-multitask',
     name: 'Horizon Multitask',
@@ -151,6 +197,7 @@ export const GAMES: GameDefinition[] = [
     accent: '#10B981',
     squadron: 'flight-deck',
     status: 'coming-soon',
+    section: 'cbat',
   },
   {
     id: 'memory-radar',
@@ -163,18 +210,55 @@ export const GAMES: GameDefinition[] = [
     accent: '#1D4ED8',
     squadron: 'flight-deck',
     status: 'coming-soon',
+    section: 'cbat',
   },
+
+  // --- 2. DAA (Defence Aptitude Assessment) -------------------------------
   {
-    id: 'intercept-math',
-    name: 'Intercept Math',
-    emoji: '✈️',
-    tagline: 'Solve closing-speed vectors before the intercept window shuts.',
-    href: '',
+    id: 'daa-quick-fire',
+    name: 'DAA Quick-Fire Trainer',
+    emoji: '⚡',
+    tagline: 'Work rate, numerical and spatial questions against a fast clock.',
+    href: '/flight-deck/daa/',
     engine: 'dom',
-    platformReady: false,
+    platformReady: true,
     accent: '#DC2626',
     squadron: 'flight-deck',
-    status: 'coming-soon',
+    cloudRanked: false,
+    status: 'active',
+    section: 'daa',
+  },
+
+  // --- 3. Fake Interview (OASC & Selection Simulator) --------------------
+  {
+    id: 'interview-sim',
+    name: 'RAF Interview Simulator',
+    emoji: '🎙️',
+    tagline: 'Real OASC questions, a 30-second think, then the key points.',
+    href: '/flight-deck/interview/',
+    engine: 'dom',
+    platformReady: true,
+    accent: '#10B981',
+    squadron: 'flight-deck',
+    cloudRanked: false,
+    status: 'active',
+    section: 'interview',
+  },
+
+  // --- 4. Mini Fitness Test (PJFT Standards & Timer) ---------------------
+  {
+    id: 'fitness-test',
+    name: 'RAF Fitness Test Prep',
+    emoji: '🏃',
+    tagline: 'Find your 2.4km, press-up and sit-up targets, then test them.',
+    href: '/flight-deck/fitness/',
+    engine: 'dom',
+    platformReady: true,
+    accent: '#1D4ED8',
+    squadron: 'flight-deck',
+    cloudRanked: false,
+    status: 'active',
+    section: 'fitness',
   },
 ];
 
@@ -187,6 +271,11 @@ export const ARCADE_GAMES: GameDefinition[] = GAMES.filter(
 export const FLIGHT_DECK_GAMES: GameDefinition[] = GAMES.filter(
   (g) => g.squadron === 'flight-deck',
 );
+
+/** Cards for one Selection Prep section, in registry order. */
+export function flightDeckSection(id: FlightDeckSection): GameDefinition[] {
+  return FLIGHT_DECK_GAMES.filter((g) => g.section === id);
+}
 
 export function getGame(id: GameId): GameDefinition {
   const g = GAMES.find((x) => x.id === id);

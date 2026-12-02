@@ -7,7 +7,11 @@
 import '@styles/ce-shared-chrome.css';
 import './flight-deck.css';
 
-import { FLIGHT_DECK_GAMES, type GameDefinition } from '@shared/config/games';
+import {
+  FLIGHT_DECK_SECTIONS,
+  flightDeckSection,
+  type GameDefinition,
+} from '@shared/config/games';
 import { mountLeaderboardPanel, mountPoll } from './ui/panels';
 import { startSweepReadout } from './ui/hud';
 
@@ -48,10 +52,10 @@ function buildCard(game: GameDefinition): HTMLLIElement {
   status.textContent = active ? 'Active' : 'Coming Soon';
   meta.append(status);
 
-  const engine = document.createElement('span');
-  engine.className = 'fd-pill';
-  engine.textContent = 'CBAT';
-  meta.append(engine);
+  const moduleTag = document.createElement('span');
+  moduleTag.className = 'fd-pill';
+  moduleTag.textContent = active ? 'Playable' : 'Roadmap';
+  meta.append(moduleTag);
 
   li.append(emoji, name, desc, meta);
 
@@ -77,10 +81,63 @@ function buildCard(game: GameDefinition): HTMLLIElement {
   return li;
 }
 
-function renderGrid(): void {
-  const grid = must<HTMLElement>('fdGameGrid');
-  grid.replaceChildren(...FLIGHT_DECK_GAMES.map(buildCard));
+/**
+ * Build one sectioned block: heading row plus its own card grid.
+ * Sections with no cards are skipped so a future edit cannot leave an
+ * empty heading behind.
+ */
+function buildSection(
+  title: string,
+  code: string,
+  blurb: string,
+  cards: GameDefinition[],
+): HTMLElement | null {
+  if (!cards.length) return null;
+
+  const wrap = document.createElement('section');
+  wrap.className = 'fd-section';
+  wrap.setAttribute('aria-label', `${title} — ${code}`);
+
+  const head = document.createElement('div');
+  head.className = 'fd-section-head';
+
+  const h = document.createElement('h2');
+  h.className = 'fd-section-title';
+  h.textContent = title;
+
+  const tag = document.createElement('span');
+  tag.className = 'fd-section-code';
+  tag.textContent = code;
+
+  head.append(h, tag);
+
+  const text = document.createElement('p');
+  text.className = 'fd-section-blurb';
+  text.textContent = blurb;
+
+  const grid = document.createElement('ul');
+  grid.className = 'fd-grid';
+  grid.setAttribute('role', 'list');
+  grid.append(...cards.map(buildCard));
+
+  wrap.append(head, text, grid);
+  return wrap;
 }
+
+function renderSections(): void {
+  const root = must<HTMLElement>('fdSections');
+  const blocks = FLIGHT_DECK_SECTIONS.map((section) =>
+    buildSection(
+      section.title,
+      section.code,
+      section.blurb,
+      flightDeckSection(section.id),
+    ),
+  ).filter((n): n is HTMLElement => n !== null);
+
+  root.replaceChildren(...blocks);
+}
+
 
 /* --------------------------------------------------------------- leaderboard */
 
@@ -94,6 +151,7 @@ function mountBoards(): void {
       tabs: {
         'bearing-lock': must<HTMLButtonElement>('fdLbTabBearing'),
         'sortie-fuel': must<HTMLButtonElement>('fdLbTabSortie'),
+        'daa-quick-fire': must<HTMLButtonElement>('fdLbTabDaa'),
       },
     },
     'bearing-lock',
@@ -103,7 +161,7 @@ function mountBoards(): void {
 /* --------------------------------------------------------------------- boot */
 
 function boot(): void {
-  renderGrid();
+  renderSections();
   mountBoards();
   mountPoll(must<HTMLElement>('fdPollOptions'), must<HTMLElement>('fdPollNote'));
   startSweepReadout(must<HTMLElement>('fdSweepReadout'));

@@ -46,23 +46,26 @@
             Start your readiness check
           </h2>
           <p class="fd-featured-desc">
-            Two live aptitude drills. Call bearings off a sweeping radar, then
-            run the flight-computer maths on time, distance and fuel burn.
-            Both save a personal best and feed the squadron leaderboard.
+            Four selection-prep areas: CBAT aptitude drills, DAA quick-fire
+            reasoning, an OASC interview simulator, and PJFT fitness targets.
+            Everything saves a personal best where it scores, and the playable
+            drills feed the squadron leaderboard.
           </p>
           <div class="fd-featured-actions">
             <a class="fd-btn" href="/flight-deck/bearing-lock/">🧭 Launch Bearing Lock</a>
             <a class="fd-btn fd-btn--blue" href="/flight-deck/sortie-fuel/"
               >🛩️ Launch Sortie Fuel &amp; Speed</a
             >
+            <a class="fd-btn fd-btn--ghost" href="/flight-deck/daa/"
+              >⚡ Launch DAA Quick-Fire</a
+            >
           </div>
         </section>
 
-        <!-- ============================================== GAME LIBRARY -->
-        <p class="fd-hub-section-label">Drill library</p>
-        <ul class="fd-grid" id="fdGameGrid" role="list" aria-label="Flight Deck drills">
-          <!-- Cards injected by src/games/flight-deck/hub.ts -->
-        </ul>
+        <!-- ========================================== SELECTION PREP -->
+        <div id="fdSections">
+          <!-- One sectioned grid per prep area, injected by hub.ts -->
+        </div>
 
         <!-- ============================================== LEADERBOARD -->
         <section class="fd-panel" aria-labelledby="fdLbTitle">
@@ -77,6 +80,9 @@
             </button>
             <button class="fd-btn fd-btn--ghost" type="button" id="fdLbTabSortie">
               Sortie
+            </button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="fdLbTabDaa">
+              DAA
             </button>
           </div>
 
