@@ -1,11 +1,10 @@
 import {
   fetchTop100,
-  formatGameValue,
   leaderboardErrorMessage,
   validateNickname,
   submitScore,
-  type ScoreRow,
 } from '@shared/leaderboard/client';
+import { renderLbRows, renderLbStatus } from '@shared/leaderboard/listView';
 import { loadGuestNickname, saveGuestNickname } from '@shared/auth/session';
 import { MAX_WAIT_MS, MIN_WAIT_MS, SHARE_PATH, STORAGE_KEY, type RtState } from './config';
 import { formatMs, getRating, isNewBest, randomWaitMs } from './systems/rating';
@@ -13,6 +12,10 @@ import { formatMs, getRating, isNewBest, randomWaitMs } from './systems/rating';
 function must<T extends Element>(id: string): T {
   const el = document.getElementById(id);
   if (!el) throw new Error(`Missing #${id}`);
+  // SAFETY: the id -> element type mapping is guaranteed by the static page
+  // markup (each call site names its own element). TypeScript cannot verify
+  // it across the DOM boundary; a wrong cast surfaces as a runtime error at
+  // the call site rather than silent corruption.
   return el as unknown as T;
 }
 
@@ -175,45 +178,19 @@ function showResult(ms: number): void {
   void loadLeaderboard();
 }
 
-function escapeHtml(s: string): string {
-  return String(s).replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
-  );
-}
 
-function renderLbRows(rows: ScoreRow[], currentNickname: string): void {
-  if (!rows.length) {
-    lbList.innerHTML = '<li class="lb-empty">No scores yet. Be the first!</li>';
-    return;
-  }
-  const lcNick = (currentNickname || '').toLowerCase();
-  const parts: string[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i];
-    const isYou = !!lcNick && (r.nickname || '').toLowerCase() === lcNick;
-    const value = formatGameValue('reaction-timer', r);
-    parts.push(
-      `<li class="${isYou ? 'is-you' : ''}">` +
-        `<span class="lb-rank">#${i + 1}</span>` +
-        `<span class="lb-name">${escapeHtml(r.nickname || '')}</span>` +
-        `<span class="lb-value">${escapeHtml(value)}</span>` +
-        `</li>`,
-    );
-  }
-  lbList.innerHTML = parts.join('');
-}
 
 async function loadLeaderboard(): Promise<void> {
   lbList.setAttribute('aria-busy', 'true');
-  lbList.innerHTML = '<li class="lb-empty">Loading…</li>';
+  renderLbStatus(lbList, 'Loading…', 'loading');
   const res = await fetchTop100('reaction-timer');
   lbList.setAttribute('aria-busy', 'false');
   if (res.error) {
-    lbList.innerHTML = `<li class="lb-error">${leaderboardErrorMessage(res.error)}</li>`;
+    renderLbStatus(lbList, leaderboardErrorMessage(res.error), 'error');
     return;
   }
   const nick = (lbNickname.value || '').trim() || lastSubmittedNick || loadGuestNickname();
-  renderLbRows(res.data, nick);
+  renderLbRows(lbList, 'reaction-timer', res.data, nick);
 }
 
 async function handleSubmit(): Promise<void> {

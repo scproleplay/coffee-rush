@@ -68,20 +68,20 @@ function mockOverviewClient(opts: {
           });
         }
 
-        // score select for highest CE — chain: .eq().not().order().limit().maybeSingle()
+        // score select for highest CE — chain: .eq().not().order().limit()
+        // The client uses .limit(1) without .maybeSingle(): maybeSingle makes
+        // PostgREST error with PGRST116 once a second row exists.
         if (cols === 'score') {
           return {
             eq: () => ({
               not: () => ({
                 order: () => ({
-                  limit: () => ({
-                    maybeSingle: () =>
-                      Promise.resolve({
-                        data:
-                          opts.highestCe == null ? null : { score: opts.highestCe },
-                        error: null,
-                      }),
-                  }),
+                  limit: () =>
+                    Promise.resolve({
+                      data:
+                        opts.highestCe == null ? [] : [{ score: opts.highestCe }],
+                      error: null,
+                    }),
                 }),
               }),
             }),

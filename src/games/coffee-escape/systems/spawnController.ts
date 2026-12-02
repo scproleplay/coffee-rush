@@ -48,7 +48,10 @@ export function createSpawnController(state: GameState): SpawnController {
       const mid = ((LANE_X[a] ?? 0) + (LANE_X[b] ?? 0)) / 2;
       ob.mesh.position.x = mid;
     }
-    state.lastObZ = Math.min(state.lastObZ, z);
+    // Record the newest spawn. `pickZ` always returns a Z *behind* the last
+    // one, so this must assign (not Math.min) — the -999 "no spawn yet"
+    // sentinel would otherwise win forever and freeze the pacing.
+    state.lastObZ = z;
     state.lastObLane = lane;
     return true;
   }

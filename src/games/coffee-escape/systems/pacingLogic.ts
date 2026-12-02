@@ -21,6 +21,25 @@ export function scoreFromTime(worldTime: number): number {
   return Math.floor(worldTime * SCORE_PER_SECOND);
 }
 
+/**
+ * Advance the run score from elapsed time without discarding bonuses.
+ *
+ * Adds only the time-score *delta* since the previous frame, so points earned
+ * from beans (+5) and boost smashes (+1) survive. Two earlier approaches were
+ * wrong:
+ *   - `state.score = scoreFromTime(t)` wiped bonuses every frame.
+ *   - `state.score = max(score, scoreFromTime(t))` kept them only until the
+ *     clock caught up, then silently absorbed them.
+ */
+export function advanceScore(
+  currentScore: number,
+  worldTime: number,
+  prevWorldTime: number,
+): number {
+  const delta = scoreFromTime(worldTime) - scoreFromTime(prevWorldTime);
+  return currentScore + Math.max(0, delta);
+}
+
 export interface BoostTickInput {
   active: boolean;
   timer: number;

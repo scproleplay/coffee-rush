@@ -133,17 +133,19 @@ async function countCoffeeEscapeScores(): Promise<number> {
 
 async function fetchHighestCoffeeEscapeScore(): Promise<number | null> {
   const sb = requireClient();
+  // Use .limit(1) only — `.maybeSingle()` makes PostgREST fail with PGRST116
+  // when it sees a second row, but the max needs an aggregate NOT an exact-one.
   const { data, error } = await sb
     .from('leaderboard_scores')
     .select('score')
     .eq('game', COFFEE_ESCAPE)
     .not('score', 'is', null)
     .order('score', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
   if (error) throw new AdminStatsError('server', error.message);
-  if (!data || data.score == null) return null;
-  const n = Number(data.score);
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!row || row.score == null) return null;
+  const n = Number(row.score);
   return Number.isFinite(n) ? n : null;
 }
 

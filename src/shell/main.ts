@@ -1,5 +1,5 @@
 import '@styles/shell.css';
-import { GAMES } from '@shared/config/games';
+import { ARCADE_GAMES } from '@shared/config/games';
 import { initAuth, getSession, onSessionChange } from '@shared/auth/session';
 
 function renderGameCards(root: HTMLElement): void {
@@ -7,7 +7,7 @@ function renderGameCards(root: HTMLElement): void {
   list.className = 'game-grid';
   list.setAttribute('role', 'list');
 
-  for (const game of GAMES) {
+  for (const game of ARCADE_GAMES) {
     const li = document.createElement('li');
     li.className = `game-card${game.featured ? ' game-card--featured' : ''}`;
     li.style.setProperty('--card-accent', game.accent);

@@ -94,10 +94,47 @@ See [QA.md](./QA.md).
 
 ## Supabase leaderboard
 
-- Table: `public.leaderboard_scores` (RLS on; anon SELECT allowed).
+- Table: `public.leaderboard_scores` (RLS on; anon + authenticated SELECT allowed).
 - Env (Vercel + local `.env`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 - Correct project host: `https://lsvctdcydndfdncbvneq.supabase.co` (watch for typo `…nddf…`).
-- Coffee Escape guest **inserts** need SQL: `supabase/fix_coffee_escape_insert_policy.sql` (run in SQL Editor once).
+
+### Run this SQL once (required)
+
+`supabase/leaderboard_rls_fix.sql` — run **last**, after any older file.
+
+It supersedes the INSERT policy in `auth_profiles_mvp.sql` and
+`fix_coffee_escape_insert_policy.sql`. Those two conflict: the first granted
+INSERT `TO public`, the second re-created the same policy `TO anon` only, so
+signed-in users (`authenticated`) could not submit scores. The fix grants
+INSERT to `anon, authenticated` and wraps `auth.uid()` in a sub-select so it
+is evaluated once per statement instead of once per row (Supabase advisor
+`auth_rls_initplan`).
+
+It also performs two steps that the MCP connection **cannot** apply, because
+it authenticates as `supabase_read_only_user`:
+
+1. **Widen the `game` CHECK.** The table was created with a CHECK limited to
+the five arcade slugs. Any insert for `bearing-lock` / `sortie-fuel` is
+rejected by Postgres before RLS runs.
+2. **Add the ranking indexes** (`game, score DESC`, `game, reaction_time`,
+`game, moves, time_seconds`, `game, lower(btrim(nickname))`). Without them
+every board read is a seq scan plus sort.
+
+Until step 1 is applied, the two flight-deck entries in
+`src/shared/config/games.ts` must keep `cloudRanked: false`. Flip them to
+true once the migration has run and the squadron boards go live.
+
+### Board rules
+
+- One row per player on the board: submissions are all stored, but `fetchTop100`
+  fetches 500 rows and keeps each nickname's best (case-insensitive, trimmed)
+  before slicing to 100. Nicknames are identity only — they are not accounts.
+- Sort: score desc (Coffee Rush, Math Rush, Coffee Escape) · reaction time asc
+  (Reaction Timer) · moves asc then time asc (Memory Match).
+
+> **Unit note:** `time_seconds` actually holds **milliseconds** for Memory Match
+> (legacy column name). Client submit and display both use ms, so ranking is
+> internally consistent; only the column name is misleading.
 
 ## Auth MVP (magic link)
 

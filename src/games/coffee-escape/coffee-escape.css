@@ -452,6 +452,11 @@
       -webkit-backdrop-filter: blur(1.5px);
       z-index: 5;
       padding: 18px;
+      /* The stage is short in portrait while the start card is tall.
+         Scroll instead of letting overflow:hidden clip the CTA. */
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       animation: ce-overlay-fade 0.4s ease-out;
     }
     @keyframes ce-overlay-fade {
@@ -459,6 +464,12 @@
       to   { opacity: 1; }
     }
     .ce-overlay[hidden] { display: none; }
+    /* Don't squash the card when the overlay scrolls — margin auto keeps it
+       centred when it fits and flush-to-edges when it doesn't. */
+    .ce-overlay > .ce-card {
+      flex: 0 0 auto;
+      margin: auto;
+    }
 
     .ce-card {
       background: linear-gradient(180deg, #ffffff 0%, #fffaf0 100%);
@@ -601,6 +612,28 @@
       .ce-start-room { font-size: 1.15rem; }
       .ce-start-tips { font-size: 0.74rem; padding: 7px 10px; }
       .ce-overlay { padding: 12px; }
+    }
+
+    /* Portrait phones run the stage at 46vh; the start card is taller than
+       that. Trim the non-essential intro chrome so Start Running stays
+       reachable without scrolling, and let the overlay scroll if not. */
+    @media (max-aspect-ratio: 1/1) {
+      .ce-card-start { padding: 14px 16px 16px; }
+      .ce-start-hero { display: none; }
+      .ce-card-start h2 { font-size: 1.3rem; margin-bottom: 2px; }
+      .ce-card-start .ce-tagline { font-size: 0.82rem; margin-bottom: 6px; }
+      .ce-card-start .ce-start-kicker { display: none; }
+      .ce-card-start .ce-story {
+        display: none;
+      }
+      .ce-start-tips {
+        font-size: 0.72rem;
+        padding: 6px 10px;
+        margin-bottom: 8px;
+      }
+      .ce-controls-hint { display: none; }
+      .ce-card-start .ce-actions { margin-top: 8px; }
+      .ce-start-best { margin-top: 8px !important; }
     }
 
     /* Room transition / RUN stamp */

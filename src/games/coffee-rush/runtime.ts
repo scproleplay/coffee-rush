@@ -3,12 +3,11 @@
  */
 import {
   fetchTop100,
-  formatGameValue,
   leaderboardErrorMessage,
   validateNickname,
   submitScore,
-  type ScoreRow,
 } from '@shared/leaderboard/client';
+import { renderLbRows, renderLbStatus } from '@shared/leaderboard/listView';
 import { loadBest, saveBest } from '@shared/storage/bestScore';
 import { loadGuestNickname, saveGuestNickname } from '@shared/auth/session';
 import {
@@ -265,45 +264,19 @@ function showGameOver(newlyUnlocked: AchievementDef[]): void {
   void loadLeaderboard();
 }
 
-function escapeHtml(s: string): string {
-  return String(s).replace(/[&<>"']/g, (c) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
-  );
-}
 
-function renderLbRows(rows: ScoreRow[], currentNickname: string): void {
-  if (!rows.length) {
-    dom.lbList.innerHTML = '<li class="lb-empty">No scores yet. Be the first!</li>';
-    return;
-  }
-  const lcNick = (currentNickname || '').toLowerCase();
-  const parts: string[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i];
-    const isYou = !!lcNick && (r.nickname || '').toLowerCase() === lcNick;
-    const value = formatGameValue('coffee-rush', r);
-    parts.push(
-      `<li class="${isYou ? 'is-you' : ''}">` +
-        `<span class="lb-rank">#${i + 1}</span>` +
-        `<span class="lb-name">${escapeHtml(r.nickname || '')}</span>` +
-        `<span class="lb-value">${escapeHtml(value)}</span>` +
-        `</li>`,
-    );
-  }
-  dom.lbList.innerHTML = parts.join('');
-}
 
 async function loadLeaderboard(): Promise<void> {
   dom.lbList.setAttribute('aria-busy', 'true');
-  dom.lbList.innerHTML = '<li class="lb-empty">Loading…</li>';
+  renderLbStatus(dom.lbList, 'Loading…', 'loading');
   const res = await fetchTop100('coffee-rush');
   dom.lbList.setAttribute('aria-busy', 'false');
   if (res.error) {
-    dom.lbList.innerHTML = `<li class="lb-error">${leaderboardErrorMessage(res.error)}</li>`;
+    renderLbStatus(dom.lbList, leaderboardErrorMessage(res.error), 'error');
     return;
   }
   const currentNick = (dom.lbNickname.value || '').trim() || lastSubmittedNick || loadGuestNickname();
-  renderLbRows(res.data, currentNick);
+  renderLbRows(dom.lbList, 'coffee-rush', res.data, currentNick);
 }
 
 async function handleSubmit(): Promise<void> {
@@ -332,7 +305,7 @@ async function handleSubmit(): Promise<void> {
 }
 
 function renderAchievements(newlyUnlocked: AchievementDef[]): void {
-  dom.achievementsListEl.innerHTML = '';
+  dom.achievementsListEl.replaceChildren();
   const newlyUnlockedIds = new Set(newlyUnlocked.map((a) => a.id));
 
   for (const a of ACHIEVEMENTS) {

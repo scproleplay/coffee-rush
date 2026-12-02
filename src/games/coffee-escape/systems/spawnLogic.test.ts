@@ -153,6 +153,21 @@ describe('pickZ', () => {
     const minGap = Math.max(10, speed * 0.55);
     expect(z).toBeLessThanOrEqual(last - minGap);
   });
+
+  it('keeps marching backwards when the controller records spawns', () => {
+    // Regression: spawnController used Math.min(state.lastObZ, z), and since
+    // the sentinel is -999 the recorded value never changed, so every wave
+    // respawned in the first-wave band and pacing froze.
+    let lastObZ = -999;
+    let first = 0;
+    for (let i = 0; i < 12; i++) {
+      const z = pickZ(lastObZ, 20, seq(0.5));
+      if (i === 0) first = z;
+      lastObZ = z; // controller contract: record the newest spawn
+      expect(z).toBeLessThanOrEqual(lastObZ + 1e-9);
+    }
+    expect(lastObZ).toBeLessThan(first - 50);
+  });
 });
 
 describe('nextSpawnDelay', () => {

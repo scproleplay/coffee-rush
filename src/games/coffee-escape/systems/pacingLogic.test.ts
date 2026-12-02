@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  advanceScore,
   nextBeanDelay,
   scoreFromTime,
   speedAtTime,
@@ -29,6 +30,38 @@ describe('scoreFromTime', () => {
   it('floors worldTime * rate', () => {
     expect(scoreFromTime(0)).toBe(0);
     expect(scoreFromTime(1.2)).toBe(Math.floor(1.2 * SCORE_PER_SECOND));
+  });
+});
+
+describe('advanceScore', () => {
+  it('follows the time component when no bonus was earned', () => {
+    expect(advanceScore(0, 0, 0)).toBe(0);
+    expect(advanceScore(0, 3, 0)).toBe(scoreFromTime(3));
+  });
+
+  it('keeps a bean bonus (+5) that outruns the clock', () => {
+    // Regression: a hard `score = scoreFromTime()` wipe dropped these.
+    const afterBean = 50 + 5;
+    expect(advanceScore(afterBean, 5, 5)).toBe(afterBean);
+  });
+
+  it('keeps accumulated bonuses over many frames', () => {
+    let score = 0;
+    let prev = 0;
+    let lastT = 0;
+    for (let t = 0; t <= 10; t += 1 / 60) {
+      score = advanceScore(score, t, prev);
+      prev = t;
+      lastT = t;
+      // bean (+5) or boost smash (+1) landed this frame
+      if (Math.abs(t - 2) < 1 / 120) score += 5;
+      if (Math.abs(t - 5) < 1 / 120) score += 1;
+    }
+    expect(score).toBe(scoreFromTime(lastT) + 6);
+  });
+
+  it('never moves backwards', () => {
+    expect(advanceScore(999, 10, 10)).toBe(999);
   });
 });
 

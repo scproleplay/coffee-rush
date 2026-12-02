@@ -97,28 +97,120 @@ function getClient(): SupabaseClient {
   return client;
 }
 
+/**
+ * Ranking rule per game. Single source of truth for both the SQL `order()`
+ * and the client-side best-per-player reduction.
+ */
+export interface RankRule {
+  column: 'score' | 'reaction_time' | 'moves';
+  direction: 'asc' | 'desc';
+  secondary?: 'time_seconds';
+}
+
+export const RANK_RULES: Record<LeaderboardGameId, RankRule> = {
+  'coffee-rush': { column: 'score', direction: 'desc' },
+  'math-rush': { column: 'score', direction: 'desc' },
+  'coffee-escape': { column: 'score', direction: 'desc' },
+  'reaction-timer': { column: 'reaction_time', direction: 'asc' },
+  'memory-match': { column: 'moves', direction: 'asc', secondary: 'time_seconds' },
+  // RAF Flight Deck — both rank on points.
+  'bearing-lock': { column: 'score', direction: 'desc' },
+  'sortie-fuel': { column: 'score', direction: 'desc' },
+};
+
+/** How many rows to pull so dedupe can still fill a top-100 board. */
+const FETCH_ROWS = 500;
+export const LEADERBOARD_LIMIT = 100;
+
 function getSort(game: LeaderboardGameId): {
   column: string;
   ascending: boolean;
   secondary?: { column: string; ascending: boolean };
   nullsFilter?: string;
 } {
-  switch (game) {
-    case 'coffee-rush':
-    case 'math-rush':
-    case 'coffee-escape':
-      return { column: 'score', ascending: false };
-    case 'reaction-timer':
-      return { column: 'reaction_time', ascending: true, nullsFilter: 'reaction_time' };
-    case 'memory-match':
-      return {
-        column: 'moves',
-        ascending: true,
-        secondary: { column: 'time_seconds', ascending: true },
-      };
-    default:
-      return { column: 'score', ascending: false };
+  const rule = RANK_RULES[game];
+  const ascending = rule.direction === 'asc';
+  return {
+    column: rule.column,
+    ascending,
+    secondary: rule.secondary
+      ? { column: rule.secondary, ascending: true }
+      : undefined,
+    // Reaction times of null can't be ranked — the column is required anyway.
+    nullsFilter: rule.column === 'reaction_time' ? rule.column : undefined,
+  };
+}
+
+function numeric(row: ScoreRow, column: keyof ScoreRow): number | null {
+  const v = row[column];
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** Compare two rows for a game's board. Nulls always sort last. */
+export function compareRanked(game: LeaderboardGameId, a: ScoreRow, b: ScoreRow): number {
+  const rule = RANK_RULES[game];
+  const av = numeric(a, rule.column);
+  const bv = numeric(b, rule.column);
+  if (av === null && bv === null) return 0;
+  if (av === null) return 1;
+  if (bv === null) return -1;
+  if (av !== bv) return (av - bv) * (rule.direction === 'asc' ? 1 : -1);
+
+  if (rule.secondary) {
+    const as = numeric(a, rule.secondary);
+    const bs = numeric(b, rule.secondary);
+    if (as === null && bs === null) return 0;
+    if (as === null) return 1;
+    if (bs === null) return -1;
+    if (as !== bs) return as - bs;
   }
+  return 0;
+}
+
+/**
+ * Canonical identity key for a leaderboard row.
+ *
+ * The board is **one entry per name**, so nickname is the identity — matched
+ * case-insensitively and trimmed so "Ace", "ace" and " ace " are one player.
+ * This is the single place that normalisation lives; the "is this me?"
+ * highlight in every game must use it too, or the highlight disagrees with
+ * the board it is rendered from.
+ *
+ * Consequence by design: two different people picking the same nickname share
+ * one entry. Nicknames are not accounts.
+ */
+export function playerKey(nickname: string | null | undefined): string {
+  return (nickname ?? '').trim().toLowerCase();
+}
+
+/**
+ * Collapse a sorted board to one row per player — each player's own best.
+ *
+ * Every submission is stored, so without this a single player who played ten
+ * times would occupy ten of the top-100 slots. Ties in the metric are broken
+ * deterministically by earliest `created_at`, then by `id`, so the duplicated
+ * row that survives does not change between reloads.
+ */
+export function bestPerPlayer(
+  game: LeaderboardGameId,
+  rows: readonly ScoreRow[],
+): ScoreRow[] {
+  const sorted = [...rows].sort((a, b) => {
+    const byMetric = compareRanked(game, a, b);
+    if (byMetric !== 0) return byMetric;
+    const at = a.created_at ?? '';
+    const bt = b.created_at ?? '';
+    if (at !== bt) return at < bt ? -1 : 1;
+    return String(a.id ?? '').localeCompare(String(b.id ?? ''));
+  });
+
+  const best = new Map<string, ScoreRow>();
+  for (const row of sorted) {
+    const key = playerKey(row.nickname);
+    if (!key) continue;
+    if (!best.has(key)) best.set(key, row);
+  }
+  return [...best.values()];
 }
 
 function toLeaderboardError(err: unknown): LeaderboardError {
@@ -152,7 +244,11 @@ export async function fetchTop100(game: LeaderboardGameId): Promise<{
     }
     const sort = getSort(game);
     const sb = getClient();
-    let query = sb.from('leaderboard_scores').select('*').eq('game', game).limit(100);
+    let query = sb
+      .from('leaderboard_scores')
+      .select('*')
+      .eq('game', game)
+      .limit(FETCH_ROWS);
     if (sort.nullsFilter) {
       query = query.not(sort.nullsFilter, 'is', null);
     }
@@ -164,7 +260,8 @@ export async function fetchTop100(game: LeaderboardGameId): Promise<{
     if (error) {
       return { data: [], error: new LeaderboardError('server', error.message) };
     }
-    return { data: (data as ScoreRow[]) || [], error: null };
+    const rows = bestPerPlayer(game, (data as ScoreRow[]) || []);
+    return { data: rows.slice(0, LEADERBOARD_LIMIT), error: null };
   } catch (err) {
     return { data: [], error: toLeaderboardError(err) };
   }
@@ -191,7 +288,10 @@ export async function submitScore(payload: SubmitScorePayload): Promise<{
         error: new LeaderboardError('validation', nickCheck.message),
       };
     }
-    const nickname = nickCheck.nickname;
+    // "One entry per name" only holds if the stored spelling is stable.
+    // validateNickname() already trims; collapsing inner runs of spaces stops
+    // "Ace  One" and "Ace One" from becoming two silently-different keys.
+    const nickname = nickCheck.nickname.replace(/ {2,}/g, ' ');
     const row: ScoreRow = {
       game: payload.game,
       nickname,

@@ -15,6 +15,7 @@
     { "source": "/reaction-timer.html", "destination": "/reaction-timer/", "permanent": true },
     { "source": "/memory-match.html", "destination": "/memory-match/", "permanent": true },
     { "source": "/math-rush.html", "destination": "/math-rush/", "permanent": true },
+    { "source": "/flight-deck.html", "destination": "/flight-deck/", "permanent": true },
     { "source": "/coffee-escape.html", "destination": "/coffee-escape/", "permanent": true },
     { "source": "/leaderboard.html", "destination": "/leaderboard/", "permanent": true }
   ],
@@ -24,6 +25,7 @@
     { "source": "/reaction-timer", "destination": "/reaction-timer/index.html" },
     { "source": "/memory-match", "destination": "/memory-match/index.html" },
     { "source": "/math-rush", "destination": "/math-rush/index.html" },
+    { "source": "/flight-deck", "destination": "/flight-deck/index.html" },
     { "source": "/leaderboard", "destination": "/leaderboard/index.html" },
     { "source": "/profile", "destination": "/profile/index.html" },
     { "source": "/admin", "destination": "/admin/index.html" }

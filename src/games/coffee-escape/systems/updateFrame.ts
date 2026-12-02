@@ -35,7 +35,7 @@ import {
   isCaught,
   tickChase,
 } from './chaseLogic';
-import { nextBeanDelay, scoreFromTime, speedAtTime, tickBoost } from './pacingLogic';
+import { advanceScore, nextBeanDelay, speedAtTime, tickBoost } from './pacingLogic';
 import { burstSteamAt } from './spawnController';
 import { consumeJumpBuffer } from './playerActions';
 import {
@@ -115,14 +115,18 @@ export interface UpdateFrameCtx {
 /** Returns true if the run should continue (false after fatal crash this frame). */
 export function updateFrame(ctx: UpdateFrameCtx): boolean {
   const { state, dt } = ctx;
+  const tPrev = state.worldTime;
   state.worldTime += dt;
   state.speed = speedAtTime(state.worldTime);
-  state.score = scoreFromTime(state.worldTime);
+  // Additive: accrue only the time delta so bean (+5) and boost smash (+1)
+  // points added earlier this run are never overwritten or absorbed.
+  state.score = advanceScore(state.score, state.worldTime, tPrev);
 
   // House-journey distance + section (shell look + obstacle bias)
   state.distance += state.speed * dt;
   const section = sectionAtDistance(state.distance);
-  if (section.id !== state.sectionId) {
+  const sectionChanged = section.id !== state.sectionId;
+  if (sectionChanged) {
     state.sectionId = section.id;
     state.sectionCycle = section.cycleIndex;
     ctx.env.applySectionLook(section.id);

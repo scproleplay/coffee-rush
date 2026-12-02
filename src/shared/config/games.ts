@@ -10,7 +10,15 @@ export type GameId =
   | 'reaction-timer'
   | 'memory-match'
   | 'math-rush'
-  | 'coffee-escape';
+  | 'coffee-escape'
+  | 'bearing-lock'
+  | 'sortie-fuel';
+
+/**
+ * Order in which a `GameDefinition` is shown in site-wide lists.
+ * `squadron` games live on the RAF Flight Deck rather than the Coffee Arcade.
+ */
+export type GameSquadron = 'arcade' | 'flight-deck';
 
 export interface GameDefinition {
   id: GameId;
@@ -24,6 +32,14 @@ export interface GameDefinition {
   platformReady: boolean;
   featured?: boolean;
   accent: string;
+  /** Which themed collection this game belongs to. Defaults to 'arcade'. */
+  squadron?: GameSquadron;
+  /**
+   * Safe to submit to a leaderboard whose `game` CHECK has not yet been
+   * widened to include this id. False means: save locally, and only submit
+   * to the cloud when the migration in supabase/ has been applied.
+   */
+  cloudRanked?: boolean;
 }
 
 export const GAMES: GameDefinition[] = [
@@ -78,7 +94,45 @@ export const GAMES: GameDefinition[] = [
     platformReady: true,
     accent: '#ff8800',
   },
+  // --- RAF Flight Deck -----------------------------------------------------
+  // `cloudRanked: false` until the migration in supabase/ is applied. The
+  // leaderboard table's `game` CHECK is currently limited to the five arcade
+  // slugs, so a submission with these ids would be rejected by Postgres.
+  {
+    id: 'bearing-lock',
+    name: 'Bearing Lock',
+    emoji: '🧭',
+    tagline: 'Read the radar. Call the bearing before the clock burns out.',
+    href: '/flight-deck/#bearing-lock',
+    engine: 'dom',
+    platformReady: true,
+    accent: '#10B981',
+    squadron: 'flight-deck',
+    cloudRanked: false,
+  },
+  {
+    id: 'sortie-fuel',
+    name: 'Sortie Fuel & Speed',
+    emoji: '🛩️',
+    tagline: 'Figure out time, distance and fuel burn under pressure.',
+    href: '/flight-deck/#sortie-fuel',
+    engine: 'dom',
+    platformReady: true,
+    accent: '#1D4ED8',
+    squadron: 'flight-deck',
+    cloudRanked: false,
+  },
 ];
+
+/** Games shown on the Coffee Arcade home grid. */
+export const ARCADE_GAMES: GameDefinition[] = GAMES.filter(
+  (g) => (g.squadron ?? 'arcade') === 'arcade',
+);
+
+/** Games shown on /flight-deck. */
+export const FLIGHT_DECK_GAMES: GameDefinition[] = GAMES.filter(
+  (g) => g.squadron === 'flight-deck',
+);
 
 export function getGame(id: GameId): GameDefinition {
   const g = GAMES.find((x) => x.id === id);
