@@ -31,6 +31,8 @@
     { "source": "/flight-deck/daa", "destination": "/flight-deck/daa/index.html" },
     { "source": "/flight-deck/interview", "destination": "/flight-deck/interview/index.html" },
     { "source": "/flight-deck/fitness", "destination": "/flight-deck/fitness/index.html" },
+    { "source": "/flight-deck/horizon", "destination": "/flight-deck/horizon/index.html" },
+    { "source": "/flight-deck/memory-radar", "destination": "/flight-deck/memory-radar/index.html" },
     { "source": "/leaderboard", "destination": "/leaderboard/index.html" },
     { "source": "/profile", "destination": "/profile/index.html" },
     { "source": "/admin", "destination": "/admin/index.html" }

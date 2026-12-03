@@ -13,8 +13,8 @@ import {
 
 describe('isPollOptionId', () => {
   it('accepts known ids and rejects anything else', () => {
-    expect(isPollOptionId('horizon-multitask')).toBe(true);
-    expect(isPollOptionId('memory-radar')).toBe(true);
+    expect(isPollOptionId('intercept-math')).toBe(true);
+    expect(isPollOptionId('approach-plates')).toBe(true);
     expect(isPollOptionId('intercept-math')).toBe(true);
     expect(isPollOptionId('nope')).toBe(false);
     expect(isPollOptionId(null)).toBe(false);
@@ -24,46 +24,46 @@ describe('isPollOptionId', () => {
 
 describe('applyVote', () => {
   it('records a first vote', () => {
-    const next = applyVote(EMPTY_POLL, 'memory-radar');
-    expect(next.votedFor).toBe('memory-radar');
-    expect(next.counts['memory-radar']).toBe(1);
+    const next = applyVote(EMPTY_POLL, 'approach-plates');
+    expect(next.votedFor).toBe('approach-plates');
+    expect(next.counts['approach-plates']).toBe(1);
   });
 
   it('does not double-count when the same option is clicked twice', () => {
-    const once = applyVote(EMPTY_POLL, 'memory-radar');
-    const twice = applyVote(once, 'memory-radar');
-    expect(twice.counts['memory-radar']).toBe(1);
+    const once = applyVote(EMPTY_POLL, 'approach-plates');
+    const twice = applyVote(once, 'approach-plates');
+    expect(twice.counts['approach-plates']).toBe(1);
   });
 
   it('moves the vote instead of adding a second one', () => {
-    const first = applyVote(EMPTY_POLL, 'memory-radar');
+    const first = applyVote(EMPTY_POLL, 'approach-plates');
     const switched = applyVote(first, 'intercept-math');
     expect(switched.votedFor).toBe('intercept-math');
     expect(switched.counts['intercept-math']).toBe(1);
     // The withdrawn option should be gone entirely, not left at 0.
-    expect(switched.counts['memory-radar']).toBeUndefined();
+    expect(switched.counts['approach-plates']).toBeUndefined();
   });
 
   it('never mutates the input state', () => {
-    const start = { votedFor: null, counts: { 'memory-radar': 3 } } as const;
+    const start = { votedFor: null, counts: { 'approach-plates': 3 } } as const;
     const snapshot = JSON.stringify(start);
-    applyVote({ ...start, counts: { ...start.counts } }, 'horizon-multitask');
+    applyVote({ ...start, counts: { ...start.counts } }, 'intercept-math');
     expect(JSON.stringify(start)).toBe(snapshot);
   });
 
   it('always leaves exactly one vote per browser', () => {
     let state = EMPTY_POLL;
     const order: PollOptionId[] = [
-      'horizon-multitask',
-      'memory-radar',
       'intercept-math',
-      'memory-radar',
-      'horizon-multitask',
+      'approach-plates',
+      'intercept-math',
+      'approach-plates',
+      'intercept-math',
     ];
     for (const o of order) state = applyVote(state, o);
     const total = Object.values(state.counts).reduce<number>((a, b) => a + (b ?? 0), 0);
     expect(total).toBe(1);
-    expect(state.votedFor).toBe('horizon-multitask');
+    expect(state.votedFor).toBe('intercept-math');
   });
 });
 
@@ -86,20 +86,20 @@ describe('parsePollState', () => {
       JSON.stringify({
         votedFor: 'ghost-option',
         counts: {
-          'memory-radar': 2,
+          'approach-plates': 2,
           'ghost-option': 99,
-          'horizon-multitask': -5,
-          'intercept-math': 'lots',
+          'intercept-math': -5,
+          'comms-parse': 'lots',
         },
       }),
     );
     expect(parsed.votedFor).toBeNull();
-    expect(parsed.counts).toEqual({ 'memory-radar': 2 });
+    expect(parsed.counts).toEqual({ 'approach-plates': 2 });
   });
 
   it('floors fractional counts', () => {
-    const parsed = parsePollState(JSON.stringify({ counts: { 'memory-radar': 2.9 } }));
-    expect(parsed.counts['memory-radar']).toBe(2);
+    const parsed = parsePollState(JSON.stringify({ counts: { 'approach-plates': 2.9 } }));
+    expect(parsed.counts['approach-plates']).toBe(2);
   });
 });
 
@@ -110,15 +110,15 @@ describe('tallyVotes', () => {
   });
 
   it('sums across local and remote sources', () => {
-    const tally = tallyVotes({ 'memory-radar': 2 }, { 'memory-radar': 3, 'intercept-math': 1 });
-    expect(tally['memory-radar']).toBe(5);
+    const tally = tallyVotes({ 'approach-plates': 2 }, { 'approach-plates': 3, 'intercept-math': 1 });
+    expect(tally['approach-plates']).toBe(5);
     expect(tally['intercept-math']).toBe(1);
-    expect(tally['horizon-multitask']).toBe(0);
+    expect(tally['comms-parse']).toBe(0);
   });
 
   it('ignores negative and non-finite counts', () => {
-    const tally = tallyVotes({ 'memory-radar': -4, 'intercept-math': Number.NaN });
-    expect(tally['memory-radar']).toBe(0);
+    const tally = tallyVotes({ 'approach-plates': -4, 'intercept-math': Number.NaN });
+    expect(tally['approach-plates']).toBe(0);
     expect(tally['intercept-math']).toBe(0);
   });
 });
@@ -130,10 +130,10 @@ describe('votePercentages', () => {
   });
 
   it('computes rounded shares', () => {
-    const pct = votePercentages(tallyVotes({ 'memory-radar': 1, 'intercept-math': 3 }));
+    const pct = votePercentages(tallyVotes({ 'approach-plates': 1, 'intercept-math': 3 }));
     expect(pct['intercept-math']).toBe(75);
-    expect(pct['memory-radar']).toBe(25);
-    expect(pct['horizon-multitask']).toBe(0);
+    expect(pct['approach-plates']).toBe(25);
+    expect(pct['comms-parse']).toBe(0);
   });
 });
 
@@ -143,8 +143,8 @@ describe('pollLeader', () => {
   });
 
   it('returns the highest-voted option', () => {
-    expect(pollLeader(tallyVotes({ 'horizon-multitask': 1, 'memory-radar': 7 }))).toBe(
-      'memory-radar',
+    expect(pollLeader(tallyVotes({ 'intercept-math': 1, 'approach-plates': 7 }))).toBe(
+      'approach-plates',
     );
   });
 });

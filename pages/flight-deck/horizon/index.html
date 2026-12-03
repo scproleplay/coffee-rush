@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Horizon Multitask — RAF Flight Deck CBAT drill. Hold an artificial horizon level while capturing an oscillating altitude band."
+    />
+    <title>Horizon Multitask 🌅 · RAF Flight Deck</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌅</text></svg>"
+    />
+  </head>
+  <body>
+    <div class="fd-app">
+      <header class="fd-mission-head">
+        <div>
+          <h1 class="fd-mission-title">🌅 Horizon Multitask</h1>
+          <p class="fd-mission-sub">CBAT · HM-03 · Split attention</p>
+        </div>
+        <a class="fd-btn fd-btn--ghost" href="/flight-deck/">← Back to Flight Deck</a>
+      </header>
+
+      <main class="fd-mission-main">
+        <section class="fd-panel" aria-labelledby="hmTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="hmTitle">Mission · Horizon Multitask</h2>
+            <span class="fd-panel-code">45 second sortie</span>
+          </div>
+
+          <div class="fd-stats">
+            <div class="fd-stat">
+              <span class="fd-stat-label">Score</span>
+              <span class="fd-stat-value" id="hmScore">0</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Time</span>
+              <span class="fd-stat-value" id="hmTime">45.0s</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Combo</span>
+              <span class="fd-stat-value" id="hmCombo">x0</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Best</span>
+              <span class="fd-stat-value" id="hmBest">0</span>
+            </div>
+          </div>
+
+          <div class="fd-horizon-wrap">
+            <canvas
+              id="hmHorizon"
+              class="fd-horizon"
+              role="img"
+              aria-label="Artificial horizon showing current attitude"
+            ></canvas>
+          </div>
+
+          <div class="fd-stats" style="margin-top: 14px">
+            <div class="fd-stat" style="grid-column: span 2">
+              <span class="fd-stat-label">Altitude</span>
+              <span class="fd-stat-value" id="hmAltitude">30,000 ft</span>
+            </div>
+          </div>
+          <div
+            class="fd-countdown-bar"
+            role="progressbar"
+            aria-label="Altitude versus capture band"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+            id="hmAltBar"
+            style="max-width: none; margin-bottom: 14px"
+          >
+            <div class="fd-countdown-fill" id="hmAltFill"></div>
+          </div>
+
+          <p class="fd-status" id="hmStatus" role="status" aria-live="polite"></p>
+
+          <div class="fd-actions">
+            <button class="fd-btn fd-btn--ghost" type="button" id="hmLeft" aria-label="Bank left">
+              ◀ Correct Left
+            </button>
+            <button class="fd-btn" type="button" id="hmCapture">Capture Altitude</button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="hmRight" aria-label="Bank right">
+              Correct Right ▶
+            </button>
+          </div>
+
+          <div class="fd-actions">
+            <button class="fd-btn fd-btn--blue" type="button" id="hmStart">Start Drill</button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="hmReset">Reset Best</button>
+          </div>
+
+          <p class="fd-radar-caption" style="margin-top: 14px">
+            Keyboard: ← / → correct the horizon, Space captures the altitude.
+          </p>
+        </section>
+
+        <section class="fd-panel" aria-labelledby="fdLbTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="fdLbTitle">🌍 Squadron Leaderboard</h2>
+            <span class="fd-panel-code">Horizon Multitask</span>
+          </div>
+
+          <ol class="fd-lb-list" id="fdLbList" aria-live="polite" aria-busy="true">
+            <li class="lb-empty">Loading…</li>
+          </ol>
+
+          <div class="fd-lb-form">
+            <label class="fd-sr-only" for="fdLbNick">Nickname</label>
+            <input
+              class="fd-input"
+              id="fdLbNick"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Nickname (1–12)"
+            />
+            <button class="fd-btn" type="button" id="fdLbSubmit">Submit Score</button>
+            <span class="fd-lb-status" id="fdLbStatus" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="fd-footer">
+        <a href="/flight-deck/">← Flight Deck</a>
+        <a href="/">CodeCup Arcade</a>
+        <span>CodeCup Arcade · RAF Flight Deck</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/games/flight-deck/missions/horizon.ts"></script>
+  </body>
+</html>

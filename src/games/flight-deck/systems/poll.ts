@@ -9,9 +9,11 @@
 export const POLL_STORAGE_KEY = 'codecup-flight-deck-poll-v1';
 
 export const POLL_OPTIONS = [
-  { id: 'horizon-multitask', label: 'Horizon Multitask' },
-  { id: 'memory-radar', label: 'Memory Radar' },
+  // Horizon Multitask and Memory Radar graduated from this poll to built
+  // drills, so the vote now offers what is genuinely not yet built.
   { id: 'intercept-math', label: 'Intercept Math' },
+  { id: 'approach-plates', label: 'Approach Plates' },
+  { id: 'comms-parse', label: 'Comms Parse' },
 ] as const;
 
 export type PollOptionId = (typeof POLL_OPTIONS)[number]['id'];

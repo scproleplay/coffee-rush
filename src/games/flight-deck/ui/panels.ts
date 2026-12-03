@@ -27,7 +27,12 @@ import {
 } from '../systems/poll';
 
 /** Games that produce a leaderboard-eligible score. */
-export type BoardGame = 'bearing-lock' | 'sortie-fuel' | 'daa-quick-fire';
+export type BoardGame =
+  | 'bearing-lock'
+  | 'sortie-fuel'
+  | 'daa-quick-fire'
+  | 'horizon-multitask'
+  | 'memory-radar';
 
 /**
  * `cloudRanked: false` means the leaderboard table's `game` CHECK has not been
@@ -69,6 +74,8 @@ export function mountLeaderboardPanel(
     'bearing-lock': 0,
     'sortie-fuel': 0,
     'daa-quick-fire': 0,
+    'horizon-multitask': 0,
+    'memory-radar': 0,
   };
 
   const { list, nickInput, submitBtn, status } = els;

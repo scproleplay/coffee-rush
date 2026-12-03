@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Memory Radar — RAF Flight Deck CBAT drill. Memorise a sweep of radar blips, then recall exactly which sectors held them."
+    />
+    <title>Memory Radar 📡 · RAF Flight Deck</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>"
+    />
+  </head>
+  <body>
+    <div class="fd-app">
+      <header class="fd-mission-head">
+        <div>
+          <h1 class="fd-mission-title">📡 Memory Radar</h1>
+          <p class="fd-mission-sub">CBAT · MR-04 · Spatial working memory</p>
+        </div>
+        <a class="fd-btn fd-btn--ghost" href="/flight-deck/">← Back to Flight Deck</a>
+      </header>
+
+      <main class="fd-mission-main">
+        <section class="fd-panel" aria-labelledby="mrTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="mrTitle">Mission · Memory Radar</h2>
+            <span class="fd-panel-code" id="mrPhase">Ready</span>
+          </div>
+
+          <div class="fd-stats">
+            <div class="fd-stat">
+              <span class="fd-stat-label">Score</span>
+              <span class="fd-stat-value" id="mrScore">0</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Round</span>
+              <span class="fd-stat-value" id="mrRound">1/12</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Lives</span>
+              <span class="fd-stat-value" id="mrLives">♥♥♥</span>
+            </div>
+            <div class="fd-stat">
+              <span class="fd-stat-label">Best</span>
+              <span class="fd-stat-value" id="mrBest">0</span>
+            </div>
+          </div>
+
+          <div class="fd-radar-wrap">
+            <canvas
+              id="mrRadar"
+              class="fd-radar"
+              role="img"
+              tabindex="0"
+              aria-label="Radar scope. During recall, click a sector or press a number key to select it."
+            ></canvas>
+          </div>
+          <p class="fd-radar-caption" id="mrTimer">—</p>
+
+          <p class="fd-status" id="mrStatus" role="status" aria-live="polite"></p>
+
+          <div class="fd-actions">
+            <button class="fd-btn fd-btn--blue" type="button" id="mrStart">Start Drill</button>
+            <button class="fd-btn" type="button" id="mrSubmit" disabled>Submit Recall</button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="mrReset">Reset Best</button>
+          </div>
+
+          <p class="fd-radar-caption" style="margin-top: 14px">
+            Blips light up briefly. Then tap every sector that held one — no extra sectors.
+            A wrong recall costs a life.
+          </p>
+        </section>
+
+        <section class="fd-panel" aria-labelledby="fdLbTitle">
+          <div class="fd-panel-head">
+            <h2 class="fd-panel-title" id="fdLbTitle">🌍 Squadron Leaderboard</h2>
+            <span class="fd-panel-code">Memory Radar</span>
+          </div>
+
+          <ol class="fd-lb-list" id="fdLbList" aria-live="polite" aria-busy="true">
+            <li class="lb-empty">Loading…</li>
+          </ol>
+
+          <div class="fd-lb-form">
+            <label class="fd-sr-only" for="fdLbNick">Nickname</label>
+            <input
+              class="fd-input"
+              id="fdLbNick"
+              type="text"
+              maxlength="12"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Nickname (1–12)"
+            />
+            <button class="fd-btn" type="button" id="fdLbSubmit">Submit Score</button>
+            <span class="fd-lb-status" id="fdLbStatus" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="fd-footer">
+        <a href="/flight-deck/">← Flight Deck</a>
+        <a href="/">CodeCup Arcade</a>
+        <span>CodeCup Arcade · RAF Flight Deck</span>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/games/flight-deck/missions/memoryRadar.ts"></script>
+  </body>
+</html>
