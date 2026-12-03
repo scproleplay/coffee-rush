@@ -47,15 +47,22 @@
               <span class="fd-stat-label">Best</span>
               <span class="fd-stat-value" id="hmBest">0</span>
             </div>
+            <div class="fd-stat" style="grid-column: span 2">
+              <span class="fd-stat-label">Streak</span>
+              <span class="fd-stat-value fd-streak" id="hmStreak" aria-live="polite"></span>
+            </div>
           </div>
 
-          <div class="fd-horizon-wrap">
+          <div class="fd-horizon-wrap" id="hmWrap">
             <canvas
               id="hmHorizon"
               class="fd-horizon"
               role="img"
               aria-label="Artificial horizon showing current attitude"
             ></canvas>
+            <div class="fd-popups" id="hmPopups" aria-hidden="true"></div>
+            <div class="fd-countdown-overlay" id="hmCountdown" hidden>3</div>
+            <div class="fd-gust-banner" id="hmGust" aria-hidden="true"></div>
           </div>
 
           <div class="fd-stats" style="margin-top: 14px">
@@ -91,11 +98,15 @@
 
           <div class="fd-actions">
             <button class="fd-btn fd-btn--blue" type="button" id="hmStart">Start Drill</button>
+            <button class="fd-btn fd-btn--ghost" type="button" id="hmMute" aria-pressed="false">
+              🔊 Sound
+            </button>
             <button class="fd-btn fd-btn--ghost" type="button" id="hmReset">Reset Best</button>
           </div>
 
           <p class="fd-radar-caption" style="margin-top: 14px">
             Keyboard: ← / → correct the horizon, Space captures the altitude.
+            Gusts hit from 7s and the band narrows as the sortie goes on.
           </p>
         </section>
 

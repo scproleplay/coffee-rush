@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALT_TARGET,
+  ALT_TOLERANCE,
   ATTITUDE_FAIL_SECONDS,
   ATTITUDE_LIMIT,
   ATTITUDE_NUDGE,
+  CAPTURE_COMBO_MAX,
+  GUST_FIRST_AT,
+  CAPTURE_COMBO_STEP,
   CAPTURE_POINTS,
+  PERFECT_BONUS,
   RUN_SECONDS,
   altitudeAt,
+  dangerFraction,
+  difficultyAt,
+  isPerfectCapture,
+  streakLabel,
   capture,
   createMultitask,
   finalScore,
@@ -151,8 +160,11 @@ describe('capture', () => {
     };
     const r = capture(inBand);
     expect(r.hit).toBe(true);
-    expect(r.points).toBe(CAPTURE_POINTS);
+    // Dead centre counts as a perfect capture, so it pays the bonus on top.
+    expect(r.perfect).toBe(true);
+    expect(r.points).toBe(CAPTURE_POINTS + PERFECT_BONUS);
     expect(r.state.captures).toBe(1);
+    expect(r.state.perfects).toBe(1);
     expect(r.state.combo).toBe(1);
   });
 
@@ -167,7 +179,7 @@ describe('capture', () => {
       s = r.state;
     }
     // Capped combo means the bonus stops growing.
-    expect(last).toBeLessThanOrEqual(CAPTURE_POINTS + 6 * 2);
+    expect(last).toBeLessThanOrEqual(CAPTURE_POINTS + CAPTURE_COMBO_MAX * CAPTURE_COMBO_STEP + PERFECT_BONUS);
   });
 
   it('penalises a mistimed capture and resets the combo', () => {
@@ -212,8 +224,107 @@ describe('scoring', () => {
 
   it('grades scale with score', () => {
     const at = (score: number) => grade({ ...createMultitask(seq(0.5)), score });
-    expect(at(400)).toMatch(/ace/i);
-    expect(at(260)).toMatch(/strong/i);
+    expect(at(450)).toMatch(/ace/i);
+    expect(at(340)).toMatch(/strong/i);
     expect(at(0)).toMatch(/overload/i);
+  });
+});
+
+describe('difficulty ramp', () => {
+  it('speeds up drift and tightens the band over the run', () => {
+    const start = difficultyAt(0);
+    const end = difficultyAt(RUN_SECONDS);
+    expect(end.driftPerSec).toBeGreaterThan(start.driftPerSec);
+    expect(end.tolerance).toBeLessThan(start.tolerance);
+    expect(end.flipMax).toBeLessThan(start.flipMax);
+  });
+
+  it('clamps outside the run window', () => {
+    expect(difficultyAt(-10)).toEqual(difficultyAt(0));
+    expect(difficultyAt(RUN_SECONDS * 3)).toEqual(difficultyAt(RUN_SECONDS));
+  });
+});
+
+describe('gusts', () => {
+  it('schedules the first gust at the configured time', () => {
+    const s = createMultitask(seq(0.5));
+    expect(s.nextGust).toBe(GUST_FIRST_AT);
+    expect(s.gusts).toBe(0);
+  });
+
+  it('fires a gust and records when it hit', () => {
+    // Jump close to the first gust and step over it.
+    let s: MultitaskState = { ...createMultitask(seq(0.2)), time: GUST_FIRST_AT - 0.1 };
+    for (let i = 0; i < 20 && s.gusts === 0; i++) {
+      s = tick(s, 1 / 60, seq(0.2));
+    }
+    expect(s.gusts).toBeGreaterThan(0);
+    expect(s.lastGustAt).toBeGreaterThanOrEqual(GUST_FIRST_AT - 0.2);
+    expect(s.nextGust).toBeGreaterThan(s.lastGustAt);
+  });
+
+  it('shoves the horizon further than the drift alone', () => {
+    let s: MultitaskState = { ...createMultitask(seq(0.2)), time: GUST_FIRST_AT - 0.05, attitude: 0 };
+    const before = Math.abs(s.attitude);
+    for (let i = 0; i < 6; i++) s = tick(s, 1 / 60, seq(0.2));
+    expect(Math.abs(s.attitude)).toBeGreaterThan(before);
+  });
+});
+
+describe('perfect captures', () => {
+  it('isPerfectCapture is stricter than just being in band', () => {
+    expect(isPerfectCapture(ALT_TARGET)).toBe(true);
+    const insideBandButNotCentre = ALT_TARGET + ALT_TOLERANCE * 0.6;
+    expect(inAltitudeBand(insideBandButNotCentre)).toBe(true);
+    expect(isPerfectCapture(insideBandButNotCentre)).toBe(false);
+  });
+
+  it('pays the perfect bonus and counts it', () => {
+    const s: MultitaskState = { ...createMultitask(seq(0.5)), altitude: ALT_TARGET };
+    const r = capture(s);
+    expect(r.perfect).toBe(true);
+    expect(r.points).toBe(CAPTURE_POINTS + PERFECT_BONUS);
+    expect(r.state.perfects).toBe(1);
+  });
+
+  it('does not pay the perfect bonus for an edge hit', () => {
+    const edge: MultitaskState = {
+      ...createMultitask(seq(0.5)),
+      altitude: ALT_TARGET + ALT_TOLERANCE * 0.7,
+    };
+    const r = capture(edge);
+    expect(r.hit).toBe(true);
+    expect(r.perfect).toBe(false);
+    expect(r.points).toBe(CAPTURE_POINTS);
+  });
+});
+
+describe('streaks', () => {
+  it('tracks the best combo across the run', () => {
+    let s: MultitaskState = { ...createMultitask(seq(0.5)) };
+    for (let i = 0; i < 5; i++) {
+      s = capture({ ...s, altitude: ALT_TARGET }).state;
+    }
+    expect(s.bestCombo).toBe(5);
+    // A miss resets the current combo but not the best.
+    s = capture({ ...s, altitude: ALT_TARGET + 99999 }).state;
+    expect(s.combo).toBe(0);
+    expect(s.bestCombo).toBe(5);
+  });
+
+  it('labels tiers in order and returns empty below the first', () => {
+    expect(streakLabel(0)).toBe('');
+    expect(streakLabel(1)).toBe('');
+    expect(streakLabel(2)).not.toBe('');
+    expect(streakLabel(4)).not.toBe('');
+    expect(streakLabel(9)).toBe('ACE RUN');
+  });
+});
+
+describe('dangerFraction', () => {
+  it('is 0 at level and 1 at the limit', () => {
+    expect(dangerFraction(0)).toBe(0);
+    expect(dangerFraction(ATTITUDE_LIMIT)).toBe(1);
+    expect(dangerFraction(-ATTITUDE_LIMIT / 2)).toBeCloseTo(0.5, 6);
   });
 });

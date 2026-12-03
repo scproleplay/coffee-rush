@@ -1,25 +1,32 @@
 /**
  * Horizon Multitask runtime — DOM + canvas wire-up.
- * All simulation lives in systems/horizon.ts.
+ * Simulation lives in systems/horizon.ts; sounds in ui/audio.ts.
  */
 import { loadBest, saveBest } from '@shared/storage/bestScore';
+import { createFdAudio } from './audio';
+import { drawInstrument } from './horizonInstrument';
 import {
   ALT_TARGET,
+  GUST_FIRST_AT,
   RUN_SECONDS,
-  altitudeAt,
   capture,
   createMultitask,
+  difficultyAt,
   finalScore,
   grade,
   inAltitudeBand,
   isLevel,
   isOutOfLimits,
+  isPerfectCapture,
   nudge,
+  streakLabel,
   tick,
   type MultitaskState,
 } from '../systems/horizon';
 
 export const HORIZON_BEST_KEY = 'flightDeckHorizonBest';
+
+const COUNTDOWN_STEP_MS = 700;
 
 export interface HorizonHooks {
   onRunEnd?: (r: { score: number; best: number; isBest: boolean }) => void;
@@ -32,8 +39,15 @@ function must<T extends Element>(id: string): T {
   return el as unknown as T;
 }
 
+function optional<T extends Element>(id: string): T | null {
+  return document.getElementById(id) as T | null;
+}
+
+type Phase = 'idle' | 'countdown' | 'flying' | 'done';
+
 export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } {
-  const horizonCanvas = must<HTMLCanvasElement>('hmHorizon');
+  const canvas = must<HTMLCanvasElement>('hmHorizon');
+  const wrap = optional<HTMLElement>('hmWrap');
   const scoreEl = must<HTMLElement>('hmScore');
   const bestEl = must<HTMLElement>('hmBest');
   const timeEl = must<HTMLElement>('hmTime');
@@ -42,17 +56,28 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
   const altFill = must<HTMLElement>('hmAltFill');
   const statusEl = must<HTMLElement>('hmStatus');
   const comboEl = must<HTMLElement>('hmCombo');
+  const streakEl = optional<HTMLElement>('hmStreak');
+  const gustEl = optional<HTMLElement>('hmGust');
+  const popupsEl = optional<HTMLElement>('hmPopups');
+  const countdownEl = optional<HTMLElement>('hmCountdown');
+  const muteBtn = optional<HTMLButtonElement>('hmMute');
   const startBtn = must<HTMLButtonElement>('hmStart');
   const resetBtn = must<HTMLButtonElement>('hmReset');
   const leftBtn = must<HTMLButtonElement>('hmLeft');
   const rightBtn = must<HTMLButtonElement>('hmRight');
   const capBtn = must<HTMLButtonElement>('hmCapture');
 
+  const audio = createFdAudio();
+
   let best = loadBest(HORIZON_BEST_KEY);
   let state: MultitaskState = createMultitask();
-  let running = false;
+  let phase: Phase = 'idle';
   let rafId = 0;
   let lastTs = 0;
+  let countdownTimers: ReturnType<typeof setTimeout>[] = [];
+  let warnedOut = false;
+
+  /* ------------------------------------------------------------- feedback */
 
   function setStatus(text: string, tone: 'idle' | 'good' | 'bad' = 'idle'): void {
     statusEl.textContent = text;
@@ -60,112 +85,132 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
     statusEl.classList.toggle('is-bad', tone === 'bad');
   }
 
-  /** Redraw the artificial horizon at the current attitude. */
-  function drawHorizon(): void {
-    const ctx = horizonCanvas.getContext('2d');
-    if (!ctx) return;
-
-    const rect = horizonCanvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(1, Math.round(rect.width));
-    const h = Math.max(1, Math.round(rect.height));
-    if (horizonCanvas.width !== w * dpr || horizonCanvas.height !== h * dpr) {
-      horizonCanvas.width = w * dpr;
-      horizonCanvas.height = h * dpr;
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    const cy = h / 2;
-    const cx = w / 2;
-    const rad = (state.attitude * Math.PI) / 180;
-
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rad);
-
-    // Sky and ground, oversized so rotation never reveals an edge.
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fillRect(-w, -h, w * 2, h);
-    ctx.fillStyle = '#6b4220';
-    ctx.fillRect(-w, 0, w * 2, h);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-w, 0);
-    ctx.lineTo(w, 0);
-    ctx.stroke();
-
-    // Pitch ladder
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.font = '10px ui-monospace, monospace';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    for (const mark of [-20, -10, 10, 20]) {
-      const y = (mark / 60) * h;
-      const half = mark % 20 === 0 ? w * 0.22 : w * 0.12;
-      ctx.beginPath();
-      ctx.moveTo(-half, y);
-      ctx.lineTo(half, y);
-      ctx.stroke();
-      ctx.fillText(String(mark), -half - 4, y);
-    }
-    ctx.restore();
-
-    // Fixed aircraft symbol
-    ctx.strokeStyle = '#ffd24a';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx - 34, cy);
-    ctx.lineTo(cx - 12, cy);
-    ctx.moveTo(cx + 12, cy);
-    ctx.lineTo(cx + 34, cy);
-    ctx.moveTo(cx, cy - 8);
-    ctx.lineTo(cx, cy + 8);
-    ctx.stroke();
-
-    // Warning tint outside the envelope
-    if (isOutOfLimits(state.attitude)) {
-      ctx.fillStyle = 'rgba(220,38,38,0.22)';
-      ctx.fillRect(0, 0, w, h);
-    }
+  /** Floating score text over the instrument. */
+  function popup(text: string, tone: 'good' | 'perfect' | 'bad'): void {
+    if (!popupsEl) return;
+    const el = document.createElement('span');
+    el.className = `fd-popup fd-popup--${tone}`;
+    el.textContent = text;
+    // Slight horizontal scatter so rapid hits do not stack invisibly.
+    el.style.left = `${44 + Math.random() * 12}%`;
+    popupsEl.appendChild(el);
+    setTimeout(() => el.remove(), 900);
   }
 
+  function shake(strength: number): void {
+    if (!wrap) return;
+    wrap.classList.remove('is-shaking', 'is-shaking-hard');
+    void wrap.offsetWidth; // restart the animation
+    wrap.classList.add(strength > 0.5 ? 'is-shaking-hard' : 'is-shaking');
+  }
+
+  function paintMute(): void {
+    if (!muteBtn) return;
+    const muted = audio.isMuted();
+    muteBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+    muteBtn.setAttribute('aria-pressed', String(muted));
+  }
+
+  /* --------------------------------------------------------------- canvas */
+
+  function draw(): void {
+    drawInstrument(canvas, {
+      attitude: state.attitude,
+      altitude: state.altitude,
+      tolerance: difficultyAt(state.time).tolerance,
+      live: phase === 'flying',
+    });
+  }
+
+  /* ---------------------------------------------------------------- paint */
+
   function paint(): void {
+    const diff = difficultyAt(state.time);
+    const band = inAltitudeBand(state.altitude, diff.tolerance);
+    const perfect = isPerfectCapture(state.altitude, diff.tolerance);
+
     scoreEl.textContent = String(finalScore(state));
     bestEl.textContent = String(best);
     timeEl.textContent = `${Math.max(0, RUN_SECONDS - state.time).toFixed(1)}s`;
     altEl.textContent = `${Math.round(state.altitude).toLocaleString()} ft`;
     comboEl.textContent = `x${state.combo}`;
 
-    const band = inAltitudeBand(state.altitude);
-    altFill.style.width = `${band ? 100 : Math.max(6, 100 - Math.abs(state.altitude - ALT_TARGET) / 60)}%`;
-    altFill.classList.toggle('is-low', !band);
+    // Band meter: full inside the band, and a highlight at dead centre.
+    if (perfect) {
+      altFill.style.width = '100%';
+      altFill.classList.remove('is-low');
+      altFill.classList.add('is-perfect');
+    } else if (band) {
+      altFill.style.width = '78%';
+      altFill.classList.remove('is-low', 'is-perfect');
+    } else {
+      const off = Math.abs(state.altitude - ALT_TARGET);
+      altFill.style.width = `${Math.max(4, 60 - off / 60)}%`;
+      altFill.classList.add('is-low');
+      altFill.classList.remove('is-perfect');
+    }
     altBar.setAttribute('aria-valuenow', String(Math.round(state.altitude)));
 
-    const level = isLevel(state.attitude);
-    if (running) {
+    if (streakEl) {
+      const label = streakLabel(state.combo);
+      streakEl.textContent = label;
+      streakEl.classList.toggle('is-on', label !== '');
+    }
+
+    if (gustEl) {
+      const untilGust = state.nextGust - state.time;
+      const imminent = phase === 'flying' && untilGust <= 2;
+      gustEl.textContent = imminent ? `GUST IN ${Math.max(0, untilGust).toFixed(1)}s` : '';
+      gustEl.classList.toggle('is-armed', imminent);
+    }
+
+    if (phase === 'flying') {
       if (isOutOfLimits(state.attitude)) {
-        setStatus('Horizon out of limits — correct now!', 'bad');
-      } else if (level && band) {
-        setStatus('Both channels held — capture!', 'good');
-      } else if (level) {
-        setStatus('Horizon level — wait for the altitude band.');
+        setStatus('Out of limits — correct now!', 'bad');
+      } else if (isLevel(state.attitude) && perfect) {
+        setStatus('Dead centre — capture!', 'good');
+      } else if (isLevel(state.attitude) && band) {
+        setStatus('In the band — capture!', 'good');
+      } else if (isLevel(state.attitude)) {
+        setStatus('Level held. Wait for the band.');
+      } else if (band) {
+        setStatus('Band open — level the horizon.');
       } else {
-        setStatus('Correct the horizon.', 'idle');
+        setStatus('Correct the horizon.');
       }
     }
 
-    drawHorizon();
+    draw();
   }
 
+  /* ----------------------------------------------------------------- loop */
+
   function loop(ts: number): void {
-    if (!running) return;
+    if (phase !== 'flying') return;
     const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0;
     lastTs = ts;
+
+    const before = state;
     state = tick(state, dt);
+
+    // Gust feedback.
+    if (state.gusts > before.gusts) {
+      audio.play('gust');
+      shake(0.7);
+      popup('GUST', 'bad');
+    }
+
+    // Entering / leaving the limit warns once rather than every frame.
+    const out = isOutOfLimits(state.attitude);
+    if (out && !warnedOut) {
+      audio.play('warn');
+      warnedOut = true;
+    } else if (!out) {
+      warnedOut = false;
+    }
+
     paint();
+
     if (state.ended) {
       finish();
       return;
@@ -173,41 +218,130 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
     rafId = requestAnimationFrame(loop);
   }
 
+  /* --------------------------------------------------------------- phases */
+
+  function clearCountdown(): void {
+    for (const t of countdownTimers) clearTimeout(t);
+    countdownTimers = [];
+  }
+
   function start(): void {
+    if (phase === 'countdown' || phase === 'flying') return;
+    audio.unlock();
     state = createMultitask();
-    running = true;
+    phase = 'countdown';
     lastTs = 0;
+    warnedOut = false;
     startBtn.textContent = 'Abort';
+    leftBtn.disabled = true;
+    rightBtn.disabled = true;
+    capBtn.disabled = true;
+    paint();
+
+    // 3-2-1-GO, then fly.
+    const steps = ['3', '2', '1', 'GO'];
+    clearCountdown();
+    steps.forEach((label, i) => {
+      countdownTimers.push(
+        setTimeout(() => {
+          if (phase !== 'countdown') return;
+          if (countdownEl) {
+            countdownEl.hidden = false;
+            countdownEl.textContent = label;
+            countdownEl.classList.remove('is-go');
+            void countdownEl.offsetWidth;
+            countdownEl.classList.add('is-show');
+            if (label === 'GO') countdownEl.classList.add('is-go');
+          }
+          audio.play(label === 'GO' ? 'start' : 'warn');
+          if (label === 'GO') {
+            countdownTimers.push(
+              setTimeout(() => {
+                if (countdownEl) countdownEl.hidden = true;
+              }, 450),
+            );
+            beginFlying();
+          }
+        }, i * COUNTDOWN_STEP_MS),
+      );
+    });
+  }
+
+  function beginFlying(): void {
+    if (phase !== 'countdown') return;
+    phase = 'flying';
+    lastTs = 0;
     leftBtn.disabled = false;
     rightBtn.disabled = false;
     capBtn.disabled = false;
-    paint();
     cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(loop);
   }
 
   function stop(): void {
-    running = false;
+    clearCountdown();
     cancelAnimationFrame(rafId);
     rafId = 0;
     leftBtn.disabled = true;
     rightBtn.disabled = true;
     capBtn.disabled = true;
-    startBtn.textContent = 'Start Drill';
+    if (countdownEl) countdownEl.hidden = true;
   }
 
   function finish(): void {
     stop();
+    phase = 'done';
     const score = finalScore(state);
     const isBest = score > best;
     if (isBest) best = saveBest(HORIZON_BEST_KEY, score);
     paint();
-    setStatus(`${grade(state)} — ${score} points${isBest ? ' · NEW BEST' : ''}`, isBest ? 'good' : 'idle');
+    startBtn.textContent = 'Fly Again';
+    audio.play(isBest ? 'newBest' : 'end');
+    setStatus(
+      `${grade(state)} — ${score} pts · best combo x${state.bestCombo}${
+        isBest ? ' · NEW BEST' : ''
+      }`,
+      isBest ? 'good' : 'idle',
+    );
+    if (streakEl) streakEl.textContent = '';
+    if (gustEl) gustEl.textContent = '';
     hooks.onRunEnd?.({ score, best, isBest });
   }
 
+  /* --------------------------------------------------------------- inputs */
+
+  function doNudge(dir: -1 | 1): void {
+    if (phase !== 'flying') return;
+    state = nudge(state, dir);
+    paint();
+  }
+
+  function doCapture(): void {
+    if (phase !== 'flying') return;
+    const before = state;
+    const r = capture(state);
+    state = r.state;
+
+    if (r.hit) {
+      audio.play(r.perfect ? 'perfect' : 'capture');
+      popup(r.perfect ? `PERFECT +${r.points}` : `+${r.points}`, r.perfect ? 'perfect' : 'good');
+      if (r.perfect) shake(0.35);
+      if (state.combo > before.combo) {
+        const label = streakLabel(state.combo);
+        if (label && streakLabel(before.combo) !== label) {
+          popup(label, 'perfect');
+        }
+      }
+    } else {
+      audio.play('miss');
+      popup(`−${Math.abs(r.points)}`, 'bad');
+      shake(0.5);
+    }
+    paint();
+  }
+
   startBtn.addEventListener('click', () => {
-    if (running) finish();
+    if (phase === 'flying' || phase === 'countdown') finish();
     else start();
   });
 
@@ -218,57 +352,40 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
     setStatus('Best score reset.');
   });
 
-  leftBtn.addEventListener('click', () => {
-    if (!running) return;
-    state = nudge(state, -1);
-    paint();
+  leftBtn.addEventListener('click', () => doNudge(-1));
+  rightBtn.addEventListener('click', () => doNudge(1));
+  capBtn.addEventListener('click', () => doCapture());
+
+  muteBtn?.addEventListener('click', () => {
+    audio.unlock();
+    audio.toggle();
+    paintMute();
   });
 
-  rightBtn.addEventListener('click', () => {
-    if (!running) return;
-    state = nudge(state, 1);
-    paint();
-  });
-
-  capBtn.addEventListener('click', () => {
-    if (!running) return;
-    const r = capture(state);
-    state = r.state;
-    setStatus(
-      r.hit ? `Captured +${r.points}` : `Missed — ${Math.abs(r.points)} points lost`,
-      r.hit ? 'good' : 'bad',
-    );
-    paint();
-  });
-
-  // Keyboard: arrows correct, space captures.
   const onKey = (e: KeyboardEvent): void => {
-    if (!running) return;
+    if (phase !== 'flying') return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
       e.preventDefault();
-      state = nudge(state, -1);
-      paint();
+      doNudge(-1);
     } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
       e.preventDefault();
-      state = nudge(state, 1);
-      paint();
+      doNudge(1);
     } else if (e.code === 'Space') {
       e.preventDefault();
-      const r = capture(state);
-      state = r.state;
-      paint();
+      doCapture();
     }
   };
   window.addEventListener('keydown', onKey);
 
-  // Idle paint so the instrument is visible before the first run.
+  /* ----------------------------------------------------------------- boot */
+
   leftBtn.disabled = true;
   rightBtn.disabled = true;
   capBtn.disabled = true;
+  paintMute();
   paint();
-  setStatus('Hold the horizon level and capture the altitude band.');
+  setStatus(`Hold the horizon and hit the band. Gusts start at ${GUST_FIRST_AT}s.`);
 
-  void altitudeAt;
 
   return {
     destroy: () => {

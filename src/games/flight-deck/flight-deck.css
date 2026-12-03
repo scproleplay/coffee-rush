@@ -1328,3 +1328,179 @@
     flex: 1 1 auto;
   }
 }
+
+/* ==========================================================================
+   Horizon Multitask — feedback layer
+   ========================================================================== */
+
+/* Positioning context for popups, countdown and gust banner. */
+.fd-horizon-wrap {
+  position: relative;
+}
+
+/* Floating score / streak text over the instrument. */
+.fd-popups {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fd-popup {
+  position: absolute;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  font-family: var(--fd-hud);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  animation: fd-popup-rise 0.9s ease-out forwards;
+}
+
+.fd-popup--good {
+  color: #b9ffd9;
+}
+.fd-popup--perfect {
+  color: #ffd24a;
+  font-size: 1.1rem;
+}
+.fd-popup--bad {
+  color: #ff9a9a;
+}
+
+@keyframes fd-popup-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -30%) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -130%) scale(1);
+  }
+}
+
+/* 3-2-1-GO overlay. */
+.fd-countdown-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fd-hud);
+  font-size: clamp(3rem, 14vw, 5rem);
+  font-weight: 900;
+  color: #eafff7;
+  text-shadow: 0 0 30px rgba(16, 185, 129, 0.75), 0 4px 18px rgba(0, 0, 0, 0.6);
+  background: rgba(11, 19, 43, 0.55);
+  pointer-events: none;
+}
+
+.fd-countdown-overlay[hidden] {
+  display: none;
+}
+
+.fd-countdown-overlay.is-show {
+  animation: fd-countdown-pop 0.7s ease-out;
+}
+
+.fd-countdown-overlay.is-go {
+  color: #ffd24a;
+  text-shadow: 0 0 34px rgba(255, 210, 74, 0.8), 0 4px 18px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes fd-countdown-pop {
+  0% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 1;
+  }
+}
+
+/* Gust warning banner. */
+.fd-gust-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
+  text-align: center;
+  font-family: var(--fd-hud);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: transparent;
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.fd-gust-banner.is-armed {
+  color: #ffd24a;
+  animation: fd-gust-flash 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes fd-gust-flash {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Instrument shake on gusts and misses. */
+.fd-horizon-wrap.is-shaking {
+  animation: fd-shake 0.2s ease-in-out;
+}
+.fd-horizon-wrap.is-shaking-hard {
+  animation: fd-shake 0.32s ease-in-out;
+}
+
+@keyframes fd-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(4px, -2px); }
+  75% { transform: translate(-2px, -2px); }
+}
+
+/* Streak callout in the stat strip.
+   Scoped with `.fd-stat .fd-stat-value` so it outranks the base value colour
+   without needing !important. */
+.fd-stat .fd-stat-value.fd-streak {
+  color: var(--fd-ink-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  transition: color 0.2s ease;
+}
+
+.fd-stat .fd-stat-value.fd-streak.is-on {
+  color: #ffd24a;
+  text-shadow: 0 0 14px rgba(255, 210, 74, 0.5);
+}
+
+/* Perfect-capture band meter. */
+.fd-countdown-fill.is-perfect {
+  background: linear-gradient(90deg, #ffd24a 0%, #ffe98a 100%);
+  box-shadow: 0 0 12px rgba(255, 210, 74, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-popup,
+  .fd-countdown-overlay.is-show,
+  .fd-horizon-wrap.is-shaking,
+  .fd-horizon-wrap.is-shaking-hard,
+  .fd-gust-banner.is-armed {
+    animation: none;
+  }
+}
