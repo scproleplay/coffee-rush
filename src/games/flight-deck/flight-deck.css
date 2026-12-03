@@ -1293,9 +1293,10 @@
 
 /* ---------------------------------------------------- horizon instrument */
 .fd-horizon-wrap {
-  width: min(420px, 100%);
+  /* Wide enough that the aircraft silhouette and the horizon both read. */
+  width: min(720px, 100%);
   margin: 0 auto 10px;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 9;
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid rgba(16, 185, 129, 0.35);
@@ -1312,7 +1313,7 @@
 /* Rep/action buttons that sit in a row on wide screens */
 @media (max-width: 560px) {
   .fd-horizon-wrap {
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 3;
   }
 }
 

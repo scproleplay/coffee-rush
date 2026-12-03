@@ -2,9 +2,10 @@
  * Horizon Multitask runtime — DOM + canvas wire-up.
  * Simulation lives in systems/horizon.ts; sounds in ui/audio.ts.
  */
+import * as THREE from 'three';
 import { loadBest, saveBest } from '@shared/storage/bestScore';
 import { createFdAudio } from './audio';
-import { drawInstrument } from './horizonInstrument';
+import { createFlightScene, type FlightScene } from './flightScene';
 import {
   ALT_TARGET,
   GUST_FIRST_AT,
@@ -69,6 +70,14 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
 
   const audio = createFdAudio();
 
+  let flightScene: FlightScene | null = null;
+  try {
+    flightScene = createFlightScene(canvas);
+  } catch {
+    // WebGL unavailable — the drill still runs, just without the 3D view.
+    flightScene = null;
+  }
+
   let best = loadBest(HORIZON_BEST_KEY);
   let state: MultitaskState = createMultitask();
   let phase: Phase = 'idle';
@@ -113,12 +122,18 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
 
   /* --------------------------------------------------------------- canvas */
 
+  /**
+   * Render the 3D view. The aircraft banks with `attitude`, and its nose
+   * pitches with the altitude deviation so the two channels read visually.
+   */
   function draw(): void {
-    drawInstrument(canvas, {
-      attitude: state.attitude,
-      altitude: state.altitude,
-      tolerance: difficultyAt(state.time).tolerance,
-      live: phase === 'flying',
+    if (!flightScene) return;
+    const altDelta = state.altitude - ALT_TARGET;
+    flightScene.render({
+      bankDeg: -state.attitude,
+      pitchDeg: THREE.MathUtils.clamp(altDelta / 60, -12, 12),
+      throttle: phase === 'flying' ? 1 : 0.15,
+      altitude: altDelta,
     });
   }
 
@@ -270,6 +285,7 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
   function beginFlying(): void {
     if (phase !== 'countdown') return;
     phase = 'flying';
+    flightScene?.setLive(true);
     lastTs = 0;
     leftBtn.disabled = false;
     rightBtn.disabled = false;
@@ -391,6 +407,7 @@ export function mountHorizon(hooks: HorizonHooks = {}): { destroy: () => void } 
     destroy: () => {
       stop();
       window.removeEventListener('keydown', onKey);
+      flightScene?.dispose();
     },
   };
 }
